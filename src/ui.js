@@ -1,5 +1,5 @@
 // ================= INTERFACE =================
-const G = { party: [], gold: 0, items: { pocao: 2, eter: 1, fenix: 0 }, chapter: 0, done: [], seen: {} };
+const G = { party: [], gold: 0, items: { pocao: 2, eter: 1, fenix: 0 }, chapter: 0, done: [], seen: {}, fallen: [] };
 const hero = () => G.party[0];
 const fmt = s => s.replace(/\{N\}/g, hero() ? hero().name : 'Herói');
 function h(tag, cls, html) { const e = document.createElement(tag); if (cls) e.className = cls; if (html != null) e.innerHTML = html; return e; }
@@ -74,15 +74,16 @@ function speakerInfo(k) {
   if (!k) return { name: '', img: null };
   if (k === 'tip') return { name: 'Dica', img: null };
   if (k === 'hero') return { name: hero().name, img: portrait(memberRecipe(hero()), 64) };
+  if (k[0] === '@') { const m = G.party[+k.slice(1)] || hero(); return { name: m.name, img: portrait(memberRecipe(m), 64) }; }
   const m = G.party.find(p => p.key === k); if (m) return { name: m.name, img: portrait(memberRecipe(m), 64) };
   const s = SPEAKERS[k]; return { name: s ? s.name : k, img: s ? portrait(speakerRec(k) || s.spr, 64) : null };
 }
-function bounceSpeaker(k) { const u = S && S.units.find(o => o.visible && (o.key === k || (k === 'hero' && o.member === hero()) || (o.def && SPEAKERS[k] && o.def.spr === SPEAKERS[k].spr))); if (!u) return; V.focus = u; V.manual = false; (async () => { for (let i = 0; i <= 10; i++) { u.hop = Math.sin(i / 10 * Math.PI) * 4; await nextFrame(); } u.hop = 0; })(); }
+function bounceSpeaker(k) { const u = S && S.units.find(o => o.visible && (o.key === k || (k === 'hero' && o.member === hero()) || (k && k[0] === '@' && o.member === G.party[+k.slice(1)]) || (o.def && SPEAKERS[k] && o.def.spr === SPEAKERS[k].spr))); if (!u) return; V.focus = u; V.manual = false; (async () => { for (let i = 0; i <= 10; i++) { u.hop = Math.sin(i / 10 * Math.PI) * 4; await nextFrame(); } u.hop = 0; })(); }
 function say(k, text) {
   return new Promise(res => {
     text = fmt(text); const d = $('#dlg'); const sp = speakerInfo(k); d.className = 'win show' + (k ? '' : ' narr') + (k === 'tip' ? ' tip' : '');
     d.innerHTML = (sp.img ? `<img class="por" src="${sp.img}">` : '') + `<div class="dtxt">${sp.name ? `<b>${esc(sp.name)}</b>` : ''}<p></p></div><div class="next">▼</div>`;
-    const sseq = ++NET.seq; netFx('say', { kk: k, name: sp.name, rec: k && k !== 'tip' ? (k === 'hero' ? memberRecipe(hero()) : speakerRec(k)) : null, text, s: sseq }); narrate(k, text);
+    const sseq = ++NET.seq; netFx('say', { kk: k, name: sp.name, rec: k && k !== 'tip' ? (k === 'hero' ? memberRecipe(hero()) : k[0] === '@' ? memberRecipe(G.party[+k.slice(1)] || hero()) : speakerRec(k)) : null, text, s: sseq }); narrate(k, text);
     const p = d.querySelector('p'); let i = 0, full = false; bounceSpeaker(k);
     const tick = () => { if (full) return; i += 1; p.textContent = text.slice(0, i); if (i % 3 === 0 && k !== null) sfx('text'); if (i >= text.length) { full = true; d.classList.add('done'); } else setTimeout(tick, window.FAST ? 0 : 22); };
     tick();
@@ -111,5 +112,5 @@ function toast(t) { const e = $('#toast'); e.textContent = t; e.className = 'win
 const SAVE_KEY = 'cronicas_relogio_v1';
 function saveGame() { G.ver = 2; try { localStorage.setItem(SAVE_KEY, JSON.stringify(G)); toast('Jogo salvo ✔'); } catch (e) { toast('Não foi possível salvar neste navegador'); } saveTableDB(); }
 function loadGame() { try { const s = localStorage.getItem(SAVE_KEY); if (!s) return false; Object.assign(G, JSON.parse(s)); migrateSave(); return true; } catch (e) { return false; } }
-function migrateSave() { if (G.ver === 2) return; const map = [0, 1, 3, 16, 19]; G.done = (G.done || []).map(i => map[i]).filter(i => i != null); G.items.elixir = G.items.elixir || 0; G.ver = 2; }
+function migrateSave() { G.fallen = G.fallen || []; if (G.ver === 2) return; const map = [0, 1, 3, 16, 19]; G.done = (G.done || []).map(i => map[i]).filter(i => i != null); G.items.elixir = G.items.elixir || 0; G.ver = 2; }
 function hasSave() { try { return !!localStorage.getItem(SAVE_KEY); } catch (e) { return false; } }

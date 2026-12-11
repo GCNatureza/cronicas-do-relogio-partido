@@ -229,7 +229,7 @@ function guestSendHero(m) { NET.sentHero = true; NET.myName = m.name; if (NET.ta
 let WRAPPED = false; function wrapOnce() { if (!WRAPPED) { WRAPPED = true; wrapPresentation(); } }
 // ---------- salvamento compartilhado (db) ----------
 async function saveTableDB() { if (!isHost() || !NET.db || !NET.code) return; try { await NET.db.doc('mesas/' + NET.code).set({ g: JSON.stringify(G), at: Date.now() }); } catch (e) { console.warn('db', e); } }
-async function loadTableDB(code) { if (!NET.db || code.length !== 4) return false; try { const snap = await NET.db.doc('mesas/' + code).get(); const d = snap && (snap.data ? snap.data() : snap); if (!d || !d.g) return false; Object.assign(G, JSON.parse(d.g)); return true; } catch (e) { return false; } }
+async function loadTableDB(code) { if (!NET.db || code.length !== 4) return false; try { const snap = await NET.db.doc('mesas/' + code).get(); const d = snap && (snap.data ? snap.data() : snap); if (!d || !d.g) return false; const gg = JSON.parse(d.g); if (!gg.party || !gg.party.length) return false; Object.assign(G, gg); migrateSave(); return true; } catch (e) { return false; } }
 // ---------- chat e rádio de voz ----------
 function sendChat(text) { if (!NET.tab) return; const name = NET.myName || (G.party.find(m => m.owner === myId()) || hero() || {}).name || 'Jogador'; emitT('chat', { text: text.slice(0, 300), name, by: myId() }); }
 function gotChat(name, text, by, mine) {

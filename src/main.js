@@ -9,7 +9,7 @@ function sceneFor(ch, mode) {
   const C = CHAPTERS[ch]; const map = genMap(C.theme, C.seed); S = { map, units: [], ch, lv: C.lv, mapSeed: C.seed }; V.panX = V.panY = 0; V.focus = null; P.length = 0;
   const lvl = mode === 'train' ? Math.max(C.lv, avgLevel()) : C.lv;
   G.party.forEach((m, i) => { const u = makeHeroUnit(m); place(u, map.pz[i] || nearestFree(map.pc[0], map.pc[1])); u.fx = -1; u.fy = 0; S.units.push(u); });
-  if (mode !== 'train') for (const k in C.npcs) { if (G.party.some(m => m.key === k)) continue; const [x0, y0, hid] = C.npcs[k]; const [x, y] = gpos(x0, y0); const u = npcUnit(k); u.fx = 1; u.fy = 0; const c = nearestFree(x, y); if (c) { place(u, c); u.visible = !hid; S.units.push(u); } }
+  if (mode !== 'train') for (const k in C.npcs) { if (G.party.some(m => m.key === k) || gone(k)) continue; const [x0, y0, hid] = C.npcs[k]; const [x, y] = gpos(x0, y0); const u = npcUnit(k); u.fx = 1; u.fy = 0; const c = nearestFree(x, y); if (c) { place(u, c); u.visible = !hid; S.units.push(u); } }
   const list = []; if (C.boss) list.push(C.boss);
   C.enemies.forEach(([id, n]) => { if (id === 'shadow') { G.party.slice(0, 5).forEach(m => list.push({ shadow: m })); return; } for (let i = 0; i < n; i++) list.push(id); });
   const extra = Math.max(0, G.party.length - 4); const firstMob = C.enemies.find(([id]) => id !== 'shadow'); for (let i = 0; i < extra && firstMob; i++) list.push(firstMob[0]);
@@ -34,8 +34,8 @@ const PRE = {};
 async function runScript(cmds) {
   for (const c of cmds) {
     const [op, a, b] = c;
-    if (op === 'n') await say(null, a);
-    else if (op === 's') await say(a, b);
+    if (op === 'n') { const L = adaptLine(null, a); if (L) await say(L[0], L[1]); }
+    else if (op === 's') { const L = adaptLine(a, b); if (L) await say(L[0], L[1]); }
     else if (op === 'tip') await say('tip', a);
     else if (op === 'music') { if (a) playSong(a); else stopSong(); }
     else if (op === 'fx') {
@@ -50,7 +50,7 @@ async function runScript(cmds) {
       for (let i = 0; i <= 15; i++) { us.forEach(u => u.alpha = i / 15); await nextFrame(); }
     }
     else if (op === 'hide') { const u = S.units.find(o => o.key === a); if (u) { for (let i = 15; i >= 0; i--) { u.alpha = i / 15; await nextFrame(); } u.visible = false; } }
-    else if (op === 'join') joinCompanion(a);
+    else if (op === 'join') { if (!gone(a)) joinCompanion(a); }
     else if (op === 'choice') {
       const o = await choiceUI(a, b); const who = (o._by && G.party.find(m => m.owner === o._by)) || (o._pad != null && G.party.find(m => m.pad === o._pad)) || hero();
       if (o.stat) { const m = mod(who.st[o.stat]); const d20 = 1 + rnd(20); const ok = d20 + m >= o.dc; await diceRoll({ d20, bonus: m, vs: o.dc, vsLabel: 'CD', ok, crit: d20 === 20, who: `Teste de ${STAT_NOME[o.stat]} — ${who.name}` }); await runScript(ok ? o.ok : o.no); }
@@ -97,26 +97,30 @@ async function playChapter(i, train) {
   hideScreen(); hud(false); for (const k in PRE) delete PRE[k]; const C = CHAPTERS[i];
   sceneFor(i, train ? 'train' : 'story'); await prepSprites([...S.units.map(u => u.rec), ...Object.keys(SPEAKERS).map(speakerRec), ...G.party.map(memberRecipe), ...Object.keys(COMPANIONS).map(k => memberRecipe(COMPANIONS[k]))]);
   playSong(C.song); chapTitle(i); await sleep(2200); $('#chap').className = '';
-  if (!train) await runScript(C.intro); else playSong(C.bsong);
+  if (!train) { await mourning(); await runScript(C.intro); } else playSong(C.bsong);
   if (AU.songName !== C.bsong && AU.songName !== 'boss') playSong(C.bsong);
   await battleLoop(i, train);
 }
 async function battleLoop(i, train) {
   const C = CHAPTERS[i]; const r = await runBattle();
-  if (r === 'lose') { playSong('crypt'); await bigBanner('DERROTA…', 'lose'); hud(false); return defeat(i, train); }
+  const main = S.units.find(u => u.team === 'A' && u.member && u.member.key === 'hero');
+  if (r === 'lose' || (main && main.ko)) return gameOver(i, main ? main.member : hero());
+  const dead = applyPermadeath(i);
   playSong('victory'); await bigBanner('VITÓRIA!', 'win'); hud(false);
-  await results(i, train, B.xp);
+  for (const m of dead) await say(null, `${m.name} caiu em combate e não se levanta mais. Ninguém chegou a tempo de ${m.gender === 'f' ? 'salvá-la' : 'salvá-lo'}.`);
+  await results(i, train, B.xp, dead);
+  if (!train && i === 20 && (G.fallen || []).length) await say(null, `E pelos que tombaram pelo caminho — ${G.fallen.map(f => f.name).join(', ')} — o sino toca uma vez a mais.`);
   if (!train) { await runScript(C.outro); if (!G.done.includes(i)) G.done.push(i); G.chapter = G.done.length; }
   saveGame(); worldMap();
 }
-async function results(i, train, xp) {
+async function results(i, train, xp, dead = []) {
   const C = CHAPTERS[i]; const catchUp = 1 + .5 * Math.max(0, C.lv - avgLevel()); const each = Math.max(10, Math.floor(xp * catchUp / Math.max(1, Math.min(G.party.length, 5))));
   const gold = train ? 20 + Math.floor(C.gold * .3) : C.gold + 20; G.gold += gold;
   const lines = []; netMenu('Vitória! O grupo recebe experiência e ouro.');
   await prepSprites(G.party.map(memberRecipe)); G.party.forEach(m => { m.xp += each; const lv = []; while (m.level < MAXLV && m.xp >= XP_LV[m.level + 1]) lv.push(...levelUp(m)); lines.push(`<div class="res-row"><img src="${portrait(memberRecipe(m), 40)}"><div><b>${esc(m.name)}</b> +${each} XP ${lv.length ? `<span class="lv">NÍVEL ${m.level}!</span><small>${lv.join(' • ')}</small>` : `<small>Nv ${m.level} • ${m.xp}/${XP_LV[m.level + 1]} XP</small>`}</div></div>`); });
   if (lines.some(l => l.includes('NÍVEL'))) sfx('level');
   if (isHost()) netMenu('Vitória! ' + G.party.map(m => `${m.name} Nv ${m.level}`).join(' • '));
-  return new Promise(res => { const s = screen(`<h2 class="gold">Vitória!</h2><p>${C.nome}${train ? ' (treino)' : ''}</p>${lines.join('')}<p class="gold">+${gold} peças de ouro</p>`, 'panel-sc'); s.appendChild(btn('Continuar ▶', () => { hideScreen(); if (isHost() && S.units.length) netScene(i, 'outro'); res(); }, 'ok big')); });
+  return new Promise(res => { const s = screen(`<h2 class="gold">Vitória!</h2><p>${C.nome}${train ? ' (treino)' : ''}</p>${dead.map(m => `<div class="res-row fallen"><img src="${portrait(memberRecipe(m), 40)}"><div><b>⚰ ${esc(m.name)}</b> caiu em batalha e deixa o grupo para sempre.</div></div>`).join('')}${lines.join('')}<p class="gold">+${gold} peças de ouro</p>`, 'panel-sc'); s.appendChild(btn('Continuar ▶', () => { hideScreen(); if (isHost() && S.units.length) netScene(i, 'outro'); res(); }, 'ok big')); });
 }
 function defeat(i, train) {
   netMenu('Derrota… o líder vai decidir se tentamos de novo.');
@@ -153,6 +157,7 @@ function howTo() {
   <li><b>Ataques</b>: d20 + bônus ≥ CA do alvo acerta. 20 natural = <b>crítico</b> (dados dobrados).</li>
   <li><b>Posição importa</b>: pelas costas +2, pelo flanco +1, de terreno mais alto +1/+2.</li>
   <li><b>Magias de área</b> atingem aliados também — veja o aviso antes de confirmar.</li>
+  <li><b>A morte é para sempre</b>: quem terminar a batalha caído, sem ser revivido (Pena de Fênix ou cura), deixa o grupo de vez — e a história muda sem ele. Se o <b>seu herói</b> cair, é <b>fim de jogo</b> e a aventura recomeça do zero.</li>
   <li><b>Técnica Dupla</b>: com um aliado adjacente, combinem o dano num golpe que nunca erra.</li>
   <li>Novas habilidades nos níveis 3, 6 e 9. Nível máximo: 12.</li>
   <li>A saga tem <b>21 capítulos em 7 eras</b>, mais <b>5 missões secundárias</b> (★) que abrem no mapa.</li>
@@ -186,7 +191,7 @@ function createScreen(mode) {
       m.name = (st.name || 'Herói').replace(/[<>]/g, '').trim().slice(0, 14) || 'Herói';
       if (mode === 'guest') return guestSendHero(m);
       if (mode === 'add') { m.key = 'p_' + Date.now().toString(36); m.pad = null; const target = avgLevel(); while (m.level < target) levelUp(m); m.xp = XP_LV[m.level]; G.party.splice(1, 0, m); saveGame(); return camp('jogadores'); }
-      Object.assign(G, { ver: 2, party: [], gold: 50, items: { pocao: 2, eter: 1, fenix: 0, elixir: 0 }, chapter: 0, done: [] });
+      Object.assign(G, { ver: 2, party: [], gold: 50, items: { pocao: 2, eter: 1, fenix: 0, elixir: 0 }, chapter: 0, done: [], fallen: [] });
       G.party.push(m); const b = COMPANIONS.borin; G.party.push(newMember('borin', b.name, b.race, b.cls, b.gender, b.st));
       saveGame(); if (mode === 'host') return hostLobby(); playChapter(0, false);
     }, 'ok big'));
@@ -237,6 +242,8 @@ function camp(tab = 'grupo') {
       <div class="abl">${u.abil.map(a => `<span>${AB[a].nome}</span>`).join('')}</div>`));
     wrap.appendChild(c);
   });
+  if (tab === 'grupo' && (G.fallen || []).length) wrap.appendChild(h('div', '', memorialHTML()));
+  if (tab === 'grupo') {}
   else if (tab === 'jogadores') {
     wrap.appendChild(h('p', '', 'Jogar no sofá: adicione heróis para os amigos e escolha qual controle comanda cada um. "Qualquer" = todos os controles, o teclado e o toque.'));
     G.party.forEach((m, idx) => { const r = h('div', 'member'); r.appendChild(spriteCanvas(memberRecipe(m), 1)); const info = h('div', 'minfo'); const b = h('b'); b.textContent = m.name; info.appendChild(b); info.appendChild(h('small', '', `${RACES[m.race].nome} ${CLASSES[m.cls].nome} • Nv ${m.level}${m.owner && m.owner !== myId() ? ' • jogador online' : ''}`)); r.appendChild(info);

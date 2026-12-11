@@ -192,6 +192,7 @@ input{background:#fbf3dc;color:var(--ink);border:2px solid var(--ink2);font-fami
 .how li{color:var(--ink)}
 .padmode .gfocus{outline-color:#d18a12!important;box-shadow:0 0 0 5px rgba(209,138,18,.28),0 0 16px rgba(255,200,80,.8)!important}
 .padmode .btn.gfocus::before{color:#d18a12}
+.res-row.fallen{opacity:.85;filter:grayscale(.85);border-left:3px solid #6a4a3a;padding-left:6px}.memorial{margin-top:10px;border-top:1px dashed rgba(80,50,20,.4);padding-top:6px}.memorial h3{margin:4px 0;font-family:Cinzel,serif}
 </style>
 </head>
 <body>
@@ -1243,6 +1244,123 @@ const CHAPTERS = [
       ['n', 'O tesouro da masmorra é seu. Bom, a parte que não estava amaldiçoada.'],
     ] },
 ];
+
+// ================= MORTE PERMANENTE E HISTÓRIA QUE SE ADAPTA =================
+// Quem termina uma batalha caído (sem ser revivido) deixa o grupo para sempre.
+// As falas de quem morreu passam para outro membro vivo, são reescritas ou deixam de existir.
+const COMP_KEYS = ['borin', 'lyra', 'mirela'];
+const gone = k => (G.fallen || []).some(f => f.key === k);
+const inParty = k => G.party.some(m => m.key === k);
+// substituto para uma fala: outro companheiro vivo; senão outro herói do grupo; senão o líder
+function substitute(orig) {
+  for (const k of ['borin', 'mirela', 'lyra']) if (k !== orig && inParty(k)) return k;
+  const i = G.party.findIndex((m, j) => j > 0 && !COMP_KEYS.includes(m.key)); return i > 0 ? '@' + i : 'hero';
+}
+// need: quem precisa estar vivo para a fala original fazer sentido (padrão: quem fala)
+// alt: [quem fala, texto] para a versão adaptada ('any' = substituto, null = narrador); alt: null = a fala some
+const ADAPT = {
+  // Festival do Sino (Borin pode cair na primeira batalha)
+  'Os goblins vieram da Floresta Sussurrante. Se seguirmos o rastro, achamos o resto. Eu vou com você, {N}.': { alt: ['any', 'Os goblins vieram da Floresta Sussurrante. Se seguirmos o rastro, achamos o resto.'] },
+  // Floresta Sussurrante
+  'Não gosto disso. As árvores estão… sussurrando o seu nome, {N}.': { alt: ['any', 'Não gosto disso. As árvores estão… sussurrando.'] },
+  'Parados aí. Mais um passo e minha flecha atravessa esse chapéu de anão.': { need: ['borin'], alt: ['lyra', 'Parados aí. Mais um passo e minha flecha atravessa vocês.'] },
+  'Ei! O chapéu é sagrado!': { alt: null },
+  'Os espíritos estão livres. E aqui está a sua pedra brilhante.': { alt: [null, 'Os espíritos da floresta estão livres. Entre os orcs caídos brilha a pedra que Lyra procurava: um fragmento do cristal.'] },
+  'O xamã falou de um tal "Senhor do Tempo"… e de Pedravale. É a minha aldeia. Faz três dias que ninguém de lá responde aos sinais.': { alt: [null, 'Antes de fugir, o xamã gritou o nome de um tal "Senhor do Tempo"… e de Pedravale, a aldeia de Lyra. Faz três dias que ninguém de lá responde aos sinais.'] },
+  'Eu vou junto. Alguém precisa garantir que vocês não morram no primeiro buraco.': { alt: null },
+  'Isso foi… carinho? Acho que foi carinho.': { need: ['borin', 'lyra'], alt: null },
+  // Pedravale
+  'Mãe? Pai?! …Ninguém. Nem os cães.': { alt: [null, 'Pedravale, a aldeia de Lyra, está vazia. Nem os cães latem. Ela daria tudo para estar aqui agora.'] },
+  'DEVOLVA A MINHA FAMÍLIA!': { alt: ['any', 'Devolva as pessoas desta aldeia! Por Lyra!'] },
+  'Mãe! …Vocês estão bem. Vocês estão bem.': { alt: [null, 'Os aldeões de Pedravale estão livres. Uma mulher pergunta pela filha, Lyra. O silêncio do grupo responde por todos.'] },
+  '{N}… obrigada. De verdade. Para onde vocês forem, eu vou.': { alt: null },
+  // Cripta de Ossos (Mirela pode cair na batalha em que entra)
+  'Escutem: os fragmentos não caíram só neste tempo. Cada um que encontramos abre uma porta para outra era — e eu sinto a próxima.': { alt: [null, 'Nas anotações que Mirela deixou, uma certeza: os fragmentos não caíram só neste tempo. Cada um que encontrarem abre uma porta para outra era.'] },
+  // Rei Desaparecido
+  'Ano 600. A Era Sombria. As histórias que minha avó contava para eu não sair à noite.': { alt: ['any', 'Ano 600. A Era Sombria. As histórias que contam para as crianças não saírem à noite.'] },
+  // Selva e Cidade de Ouro
+  'Estou suando dentro da barba. Isso devia ser proibido.': { alt: null },
+  'E a maldição sai de lá. Consigo sentir. Como uma ferida aberta no tempo.': { alt: ['any', 'E a maldição sai de lá. Dá para sentir no ar. Como uma ferida aberta no tempo.'] },
+  'Eu morri. Eu morri e isso é o paraíso dos anões.': { alt: null },
+  'Não toque em NADA, Borin.': { need: ['borin', 'lyra'], alt: null },
+  'Lyra reconhece as folhas certas. Vocês preparam remédios. +2 Poções.': { need: ['lyra'], alt: [null, 'Vocês reconhecem as folhas certas, do jeito que Lyra ensinou. Vocês preparam remédios. +2 Poções.'] },
+  // Navio Celeste
+  'Eu não gosto de altura. Eu não gosto de navio. Eu definitivamente não gosto de navio NAS ALTURAS.': { alt: null },
+  // Subterrâneo e Abismo
+  'Elfos… da escuridão. Minha mãe dizia que eram só histórias.': { alt: ['any', 'Elfos… da escuridão. Eu pensava que eram só histórias.'] },
+  'É uma rachadura no tempo. Ela leva ao ano 2000. Ao meu ano.': { alt: ['any', 'É uma rachadura no tempo. Ela leva ao ano 2000. Ao ano de Mirela.'] },
+  'Chegamos. Ano 2000. …Casa.': { alt: [null, 'Ano 2000. A casa de Mirela. Ela atravessou séculos para salvar este lugar, e não está aqui para vê-lo.'] },
+  // Ruínas do Amanhã
+  'Bem-vindos ao meu lar. O Devorador de Eras chegou no ano 1999. Ninguém sabe de onde veio.': { alt: ['any', 'Então este é o lar de Mirela. Pelas anotações dela, o Devorador de Eras chegou no ano 1999. Ninguém sabe de onde veio.'] },
+  'Essa máscara… {N}… é o Mestre Eldrin!': { alt: ['any', 'Essa máscara… é o Mestre Eldrin!'] },
+  'Aqui o chamam de MALAKAR, o Senhor do Tempo. Ele tentou voltar no tempo para salvar o mundo do Devorador. E falhou. Milhares de vezes.': { alt: [null, 'Um registro nas ruínas conta: aqui o chamam de MALAKAR, o Senhor do Tempo. Ele tentou voltar no tempo para salvar o mundo do Devorador. E falhou. Milhares de vezes.'] },
+  'A cada tentativa, ele quebra um pouco mais o tempo. Partir o Cristal foi a última delas.': { alt: [null, 'A cada tentativa, ele quebrou um pouco mais o tempo. Partir o Cristal foi a última delas.'] },
+  'Só existe uma forja capaz disso: a Cidade das Engrenagens, o antigo laboratório de Eldrin. Ela foi tomada pelas máquinas dele.': { alt: [null, 'Os fragmentos reunidos brilham e apontam para um único lugar: a Cidade das Engrenagens, o antigo laboratório de Eldrin, tomado pelas máquinas dele.'] },
+  // Cidade das Engrenagens
+  'Eldrin me ensinou a ler. A rezar. A rir. Se existe uma chance de trazê-lo de volta… eu quero tentar.': { alt: ['any', 'Eldrin ensinou Borin a ler, a rezar, a rir. Se existe uma chance de trazê-lo de volta… temos que tentar. Por Borin também.'] },
+  'E se não existir?': { need: ['lyra'], alt: ['any', 'E se não existir?'] },
+  // Guerra Temporal
+  'Esse aí sou EU? Eu sou bonito assim mesmo?': { alt: null },
+  // Batalha final
+  'Por Pedravale.': { alt: ['any', 'Por Lyra. E por Pedravale.'] },
+  'Pelo ano 2000.': { alt: ['any', 'Por Mirela. Pelo ano 2000.'] },
+  'Que comece a última batalha. E que ela seja contada por mil anos!': { alt: ['any', 'Que comece a última batalha. Por Borin. E que ela seja contada por mil anos!'] },
+  // Final (o sino toca de novo)
+  '{N}! Finalmente! Achei que você ia perder o badalar do sino de novo. Ha!': { alt: [null, 'O sino toca. Por um instante, no meio da multidão, parece ouvir-se a risada de Borin.'] },
+  'Calma, Borin. Meu aprendiz sempre chega quando precisa chegar.': { need: ['borin'], alt: ['eldrin', 'Meu aprendiz sempre chega quando precisa chegar.'] },
+  '(Ano 2000… agora vai ter pássaros.)': { alt: null },
+  'E então, {N}? Para onde vamos agora?': { alt: ['any', 'E agora? Para onde vamos?'] },
+  // Missões secundárias
+  'Finalmente alguém do meu tamanho de personalidade.': { alt: null },
+};
+// devolve [quem fala, texto] já adaptado, ou null se a fala não deve acontecer
+function adaptLine(sp, text) {
+  const r = ADAPT[text]; const need = (r && r.need) || (COMP_KEYS.includes(sp) ? [sp] : []);
+  if (!need.some(gone)) return [sp, text];
+  if (r && 'alt' in r) { if (!r.alt) return null; const [s2, t2] = r.alt; return [s2 === 'any' ? substitute(sp) : s2, t2]; }
+  return COMP_KEYS.includes(sp) ? [substitute(sp), text] : [sp, text];
+}
+// luto: no capítulo seguinte à morte, o grupo se lembra de quem caiu
+const MOURN = {
+  borin: 'Vou erguer uma caneca por você, Borin. Toda noite. Do jeito que você gostava.',
+  lyra: 'Ainda escuto os passos da Lyra atrás de mim. Sempre um pouco à frente, na verdade.',
+  mirela: 'Mirela atravessou mil anos para nos salvar. Não vamos desperdiçar isso.',
+};
+async function mourning() {
+  const list = (G.fallen || []).filter(f => !f.mourned); if (!list.length) return;
+  for (const f of list) {
+    f.mourned = true; await say(null, `${f.name} não está mais entre vocês. O grupo segue em silêncio por um tempo.`);
+    const who = substitute(f.key); if (G.party.length > 1 || who !== 'hero') await say(who, MOURN[f.key] || `Descanse, ${f.name}. Vamos terminar o que começamos — por você também.`);
+  }
+}
+// tira do grupo quem terminou a batalha caído
+function applyPermadeath(ch) {
+  const dead = S.units.filter(u => u.team === 'A' && u.member && u.ko && G.party.includes(u.member)).map(u => u.member);
+  const leader = hero(); G.fallen = G.fallen || [];
+  dead.forEach(m => { G.party.splice(G.party.indexOf(m), 1); G.fallen.push({ key: m.key, name: m.name, race: m.race, cls: m.cls, level: m.level, ch, owner: m.owner || null, rec: memberRecipe(m), mourned: false }); });
+  if (dead.includes(leader) && hero()) toast(`${hero().name} agora lidera o grupo.`);
+  return dead;
+}
+function memorialHTML() {
+  const f = G.fallen || []; if (!f.length) return '';
+  return `<div class="memorial"><h3>⚰ Memorial</h3>${f.map(x => `<div class="res-row fallen"><img src="${portrait(x.rec, 40)}"><div><b>${esc(x.name)}</b> — ${esc(RACES[x.race] ? RACES[x.race].nome : '')} ${esc(CLASSES[x.cls] ? CLASSES[x.cls].nome : '')}, nível ${x.level}<br><small>Caiu em: ${esc(CHAPTERS[x.ch] ? CHAPTERS[x.ch].nome : '')}</small></div></div>`).join('')}</div>`;
+}
+
+// ---------- FIM DE JOGO: o herói criado pelo jogador morreu ----------
+function freshGame() { Object.assign(G, { ver: 2, party: [], gold: 0, items: { pocao: 2, eter: 1, fenix: 0, elixir: 0 }, chapter: 0, done: [], fallen: [], seen: {} }); }
+async function gameOver(ch, m) {
+  playSong('crypt'); await bigBanner('FIM DE JOGO', 'lose'); hud(false);
+  const nome = m ? m.name : 'O herói', titulo = m && m.gender === 'f' ? 'a heroína' : 'o herói';
+  await say(null, `${nome} caiu e não se levanta mais. Sem ${titulo} do sino, o Cristal de Cronos nunca será reunido.`);
+  await say(null, 'As eras se desfazem uma a uma, como areia escorrendo de uma ampulheta quebrada. Esta linha do tempo chegou ao fim.');
+  const feitos = (G.done || []).length, rec = m ? memberRecipe(m) : null; const caidos = [m, ...(G.party || []).filter(x => x !== m)];
+  const fallen = (G.fallen || []).slice();
+  freshGame(); try { localStorage.removeItem(SAVE_KEY); } catch (e) {} if (typeof isHost === 'function' && isHost()) { saveTableDB(); netMenu('Fim de jogo. O herói principal caiu — a aventura recomeça do zero.'); }
+  const s = screen(`<h2 class="red">Fim de jogo</h2>${rec ? `<div class="res-row fallen"><img src="${portrait(rec, 48)}"><div><b>⚰ ${esc(nome)}</b> — ${m ? `${esc(RACES[m.race].nome)} ${esc(CLASSES[m.cls].nome)}, nível ${m.level}` : ''}<br><small>Caiu em: ${esc(CHAPTERS[ch].nome)}</small></div></div>` : ''}
+    <p>Capítulos concluídos: <b>${feitos}</b></p>${fallen.length ? `<p><small>Tombaram antes: ${fallen.map(f => esc(f.name)).join(', ')}</small></p>` : ''}
+    <p>O jogo salvo foi apagado. Toda linha do tempo pode começar de novo — mas desta vez, do zero.</p>`, 'panel-sc');
+  s.appendChild(btn('Começar do zero ▶', () => titleScreen(), 'ok big'));
+}
 
 // ================= MOTOR: utilidades, sprites, mapas, renderização =================
 const $ = s => document.querySelector(s);
@@ -2569,7 +2687,7 @@ function previewText(u, ab, x, y) {
 }
 
 // ================= INTERFACE =================
-const G = { party: [], gold: 0, items: { pocao: 2, eter: 1, fenix: 0 }, chapter: 0, done: [], seen: {} };
+const G = { party: [], gold: 0, items: { pocao: 2, eter: 1, fenix: 0 }, chapter: 0, done: [], seen: {}, fallen: [] };
 const hero = () => G.party[0];
 const fmt = s => s.replace(/\{N\}/g, hero() ? hero().name : 'Herói');
 function h(tag, cls, html) { const e = document.createElement(tag); if (cls) e.className = cls; if (html != null) e.innerHTML = html; return e; }
@@ -2644,15 +2762,16 @@ function speakerInfo(k) {
   if (!k) return { name: '', img: null };
   if (k === 'tip') return { name: 'Dica', img: null };
   if (k === 'hero') return { name: hero().name, img: portrait(memberRecipe(hero()), 64) };
+  if (k[0] === '@') { const m = G.party[+k.slice(1)] || hero(); return { name: m.name, img: portrait(memberRecipe(m), 64) }; }
   const m = G.party.find(p => p.key === k); if (m) return { name: m.name, img: portrait(memberRecipe(m), 64) };
   const s = SPEAKERS[k]; return { name: s ? s.name : k, img: s ? portrait(speakerRec(k) || s.spr, 64) : null };
 }
-function bounceSpeaker(k) { const u = S && S.units.find(o => o.visible && (o.key === k || (k === 'hero' && o.member === hero()) || (o.def && SPEAKERS[k] && o.def.spr === SPEAKERS[k].spr))); if (!u) return; V.focus = u; V.manual = false; (async () => { for (let i = 0; i <= 10; i++) { u.hop = Math.sin(i / 10 * Math.PI) * 4; await nextFrame(); } u.hop = 0; })(); }
+function bounceSpeaker(k) { const u = S && S.units.find(o => o.visible && (o.key === k || (k === 'hero' && o.member === hero()) || (k && k[0] === '@' && o.member === G.party[+k.slice(1)]) || (o.def && SPEAKERS[k] && o.def.spr === SPEAKERS[k].spr))); if (!u) return; V.focus = u; V.manual = false; (async () => { for (let i = 0; i <= 10; i++) { u.hop = Math.sin(i / 10 * Math.PI) * 4; await nextFrame(); } u.hop = 0; })(); }
 function say(k, text) {
   return new Promise(res => {
     text = fmt(text); const d = $('#dlg'); const sp = speakerInfo(k); d.className = 'win show' + (k ? '' : ' narr') + (k === 'tip' ? ' tip' : '');
     d.innerHTML = (sp.img ? `<img class="por" src="${sp.img}">` : '') + `<div class="dtxt">${sp.name ? `<b>${esc(sp.name)}</b>` : ''}<p></p></div><div class="next">▼</div>`;
-    const sseq = ++NET.seq; netFx('say', { kk: k, name: sp.name, rec: k && k !== 'tip' ? (k === 'hero' ? memberRecipe(hero()) : speakerRec(k)) : null, text, s: sseq }); narrate(k, text);
+    const sseq = ++NET.seq; netFx('say', { kk: k, name: sp.name, rec: k && k !== 'tip' ? (k === 'hero' ? memberRecipe(hero()) : k[0] === '@' ? memberRecipe(G.party[+k.slice(1)] || hero()) : speakerRec(k)) : null, text, s: sseq }); narrate(k, text);
     const p = d.querySelector('p'); let i = 0, full = false; bounceSpeaker(k);
     const tick = () => { if (full) return; i += 1; p.textContent = text.slice(0, i); if (i % 3 === 0 && k !== null) sfx('text'); if (i >= text.length) { full = true; d.classList.add('done'); } else setTimeout(tick, window.FAST ? 0 : 22); };
     tick();
@@ -2681,7 +2800,7 @@ function toast(t) { const e = $('#toast'); e.textContent = t; e.className = 'win
 const SAVE_KEY = 'cronicas_relogio_v1';
 function saveGame() { G.ver = 2; try { localStorage.setItem(SAVE_KEY, JSON.stringify(G)); toast('Jogo salvo ✔'); } catch (e) { toast('Não foi possível salvar neste navegador'); } saveTableDB(); }
 function loadGame() { try { const s = localStorage.getItem(SAVE_KEY); if (!s) return false; Object.assign(G, JSON.parse(s)); migrateSave(); return true; } catch (e) { return false; } }
-function migrateSave() { if (G.ver === 2) return; const map = [0, 1, 3, 16, 19]; G.done = (G.done || []).map(i => map[i]).filter(i => i != null); G.items.elixir = G.items.elixir || 0; G.ver = 2; }
+function migrateSave() { G.fallen = G.fallen || []; if (G.ver === 2) return; const map = [0, 1, 3, 16, 19]; G.done = (G.done || []).map(i => map[i]).filter(i => i != null); G.items.elixir = G.items.elixir || 0; G.ver = 2; }
 function hasSave() { try { return !!localStorage.getItem(SAVE_KEY); } catch (e) { return false; } }
 
 // ================= CONTROLE / TECLADO / CONTROLE REMOTO DA TV =================
@@ -3157,7 +3276,7 @@ function guestSendHero(m) { NET.sentHero = true; NET.myName = m.name; if (NET.ta
 let WRAPPED = false; function wrapOnce() { if (!WRAPPED) { WRAPPED = true; wrapPresentation(); } }
 // ---------- salvamento compartilhado (db) ----------
 async function saveTableDB() { if (!isHost() || !NET.db || !NET.code) return; try { await NET.db.doc('mesas/' + NET.code).set({ g: JSON.stringify(G), at: Date.now() }); } catch (e) { console.warn('db', e); } }
-async function loadTableDB(code) { if (!NET.db || code.length !== 4) return false; try { const snap = await NET.db.doc('mesas/' + code).get(); const d = snap && (snap.data ? snap.data() : snap); if (!d || !d.g) return false; Object.assign(G, JSON.parse(d.g)); return true; } catch (e) { return false; } }
+async function loadTableDB(code) { if (!NET.db || code.length !== 4) return false; try { const snap = await NET.db.doc('mesas/' + code).get(); const d = snap && (snap.data ? snap.data() : snap); if (!d || !d.g) return false; const gg = JSON.parse(d.g); if (!gg.party || !gg.party.length) return false; Object.assign(G, gg); migrateSave(); return true; } catch (e) { return false; } }
 // ---------- chat e rádio de voz ----------
 function sendChat(text) { if (!NET.tab) return; const name = NET.myName || (G.party.find(m => m.owner === myId()) || hero() || {}).name || 'Jogador'; emitT('chat', { text: text.slice(0, 300), name, by: myId() }); }
 function gotChat(name, text, by, mine) {
@@ -3188,7 +3307,7 @@ function sceneFor(ch, mode) {
   const C = CHAPTERS[ch]; const map = genMap(C.theme, C.seed); S = { map, units: [], ch, lv: C.lv, mapSeed: C.seed }; V.panX = V.panY = 0; V.focus = null; P.length = 0;
   const lvl = mode === 'train' ? Math.max(C.lv, avgLevel()) : C.lv;
   G.party.forEach((m, i) => { const u = makeHeroUnit(m); place(u, map.pz[i] || nearestFree(map.pc[0], map.pc[1])); u.fx = -1; u.fy = 0; S.units.push(u); });
-  if (mode !== 'train') for (const k in C.npcs) { if (G.party.some(m => m.key === k)) continue; const [x0, y0, hid] = C.npcs[k]; const [x, y] = gpos(x0, y0); const u = npcUnit(k); u.fx = 1; u.fy = 0; const c = nearestFree(x, y); if (c) { place(u, c); u.visible = !hid; S.units.push(u); } }
+  if (mode !== 'train') for (const k in C.npcs) { if (G.party.some(m => m.key === k) || gone(k)) continue; const [x0, y0, hid] = C.npcs[k]; const [x, y] = gpos(x0, y0); const u = npcUnit(k); u.fx = 1; u.fy = 0; const c = nearestFree(x, y); if (c) { place(u, c); u.visible = !hid; S.units.push(u); } }
   const list = []; if (C.boss) list.push(C.boss);
   C.enemies.forEach(([id, n]) => { if (id === 'shadow') { G.party.slice(0, 5).forEach(m => list.push({ shadow: m })); return; } for (let i = 0; i < n; i++) list.push(id); });
   const extra = Math.max(0, G.party.length - 4); const firstMob = C.enemies.find(([id]) => id !== 'shadow'); for (let i = 0; i < extra && firstMob; i++) list.push(firstMob[0]);
@@ -3213,8 +3332,8 @@ const PRE = {};
 async function runScript(cmds) {
   for (const c of cmds) {
     const [op, a, b] = c;
-    if (op === 'n') await say(null, a);
-    else if (op === 's') await say(a, b);
+    if (op === 'n') { const L = adaptLine(null, a); if (L) await say(L[0], L[1]); }
+    else if (op === 's') { const L = adaptLine(a, b); if (L) await say(L[0], L[1]); }
     else if (op === 'tip') await say('tip', a);
     else if (op === 'music') { if (a) playSong(a); else stopSong(); }
     else if (op === 'fx') {
@@ -3229,7 +3348,7 @@ async function runScript(cmds) {
       for (let i = 0; i <= 15; i++) { us.forEach(u => u.alpha = i / 15); await nextFrame(); }
     }
     else if (op === 'hide') { const u = S.units.find(o => o.key === a); if (u) { for (let i = 15; i >= 0; i--) { u.alpha = i / 15; await nextFrame(); } u.visible = false; } }
-    else if (op === 'join') joinCompanion(a);
+    else if (op === 'join') { if (!gone(a)) joinCompanion(a); }
     else if (op === 'choice') {
       const o = await choiceUI(a, b); const who = (o._by && G.party.find(m => m.owner === o._by)) || (o._pad != null && G.party.find(m => m.pad === o._pad)) || hero();
       if (o.stat) { const m = mod(who.st[o.stat]); const d20 = 1 + rnd(20); const ok = d20 + m >= o.dc; await diceRoll({ d20, bonus: m, vs: o.dc, vsLabel: 'CD', ok, crit: d20 === 20, who: `Teste de ${STAT_NOME[o.stat]} — ${who.name}` }); await runScript(ok ? o.ok : o.no); }
@@ -3276,26 +3395,30 @@ async function playChapter(i, train) {
   hideScreen(); hud(false); for (const k in PRE) delete PRE[k]; const C = CHAPTERS[i];
   sceneFor(i, train ? 'train' : 'story'); await prepSprites([...S.units.map(u => u.rec), ...Object.keys(SPEAKERS).map(speakerRec), ...G.party.map(memberRecipe), ...Object.keys(COMPANIONS).map(k => memberRecipe(COMPANIONS[k]))]);
   playSong(C.song); chapTitle(i); await sleep(2200); $('#chap').className = '';
-  if (!train) await runScript(C.intro); else playSong(C.bsong);
+  if (!train) { await mourning(); await runScript(C.intro); } else playSong(C.bsong);
   if (AU.songName !== C.bsong && AU.songName !== 'boss') playSong(C.bsong);
   await battleLoop(i, train);
 }
 async function battleLoop(i, train) {
   const C = CHAPTERS[i]; const r = await runBattle();
-  if (r === 'lose') { playSong('crypt'); await bigBanner('DERROTA…', 'lose'); hud(false); return defeat(i, train); }
+  const main = S.units.find(u => u.team === 'A' && u.member && u.member.key === 'hero');
+  if (r === 'lose' || (main && main.ko)) return gameOver(i, main ? main.member : hero());
+  const dead = applyPermadeath(i);
   playSong('victory'); await bigBanner('VITÓRIA!', 'win'); hud(false);
-  await results(i, train, B.xp);
+  for (const m of dead) await say(null, `${m.name} caiu em combate e não se levanta mais. Ninguém chegou a tempo de ${m.gender === 'f' ? 'salvá-la' : 'salvá-lo'}.`);
+  await results(i, train, B.xp, dead);
+  if (!train && i === 20 && (G.fallen || []).length) await say(null, `E pelos que tombaram pelo caminho — ${G.fallen.map(f => f.name).join(', ')} — o sino toca uma vez a mais.`);
   if (!train) { await runScript(C.outro); if (!G.done.includes(i)) G.done.push(i); G.chapter = G.done.length; }
   saveGame(); worldMap();
 }
-async function results(i, train, xp) {
+async function results(i, train, xp, dead = []) {
   const C = CHAPTERS[i]; const catchUp = 1 + .5 * Math.max(0, C.lv - avgLevel()); const each = Math.max(10, Math.floor(xp * catchUp / Math.max(1, Math.min(G.party.length, 5))));
   const gold = train ? 20 + Math.floor(C.gold * .3) : C.gold + 20; G.gold += gold;
   const lines = []; netMenu('Vitória! O grupo recebe experiência e ouro.');
   await prepSprites(G.party.map(memberRecipe)); G.party.forEach(m => { m.xp += each; const lv = []; while (m.level < MAXLV && m.xp >= XP_LV[m.level + 1]) lv.push(...levelUp(m)); lines.push(`<div class="res-row"><img src="${portrait(memberRecipe(m), 40)}"><div><b>${esc(m.name)}</b> +${each} XP ${lv.length ? `<span class="lv">NÍVEL ${m.level}!</span><small>${lv.join(' • ')}</small>` : `<small>Nv ${m.level} • ${m.xp}/${XP_LV[m.level + 1]} XP</small>`}</div></div>`); });
   if (lines.some(l => l.includes('NÍVEL'))) sfx('level');
   if (isHost()) netMenu('Vitória! ' + G.party.map(m => `${m.name} Nv ${m.level}`).join(' • '));
-  return new Promise(res => { const s = screen(`<h2 class="gold">Vitória!</h2><p>${C.nome}${train ? ' (treino)' : ''}</p>${lines.join('')}<p class="gold">+${gold} peças de ouro</p>`, 'panel-sc'); s.appendChild(btn('Continuar ▶', () => { hideScreen(); if (isHost() && S.units.length) netScene(i, 'outro'); res(); }, 'ok big')); });
+  return new Promise(res => { const s = screen(`<h2 class="gold">Vitória!</h2><p>${C.nome}${train ? ' (treino)' : ''}</p>${dead.map(m => `<div class="res-row fallen"><img src="${portrait(memberRecipe(m), 40)}"><div><b>⚰ ${esc(m.name)}</b> caiu em batalha e deixa o grupo para sempre.</div></div>`).join('')}${lines.join('')}<p class="gold">+${gold} peças de ouro</p>`, 'panel-sc'); s.appendChild(btn('Continuar ▶', () => { hideScreen(); if (isHost() && S.units.length) netScene(i, 'outro'); res(); }, 'ok big')); });
 }
 function defeat(i, train) {
   netMenu('Derrota… o líder vai decidir se tentamos de novo.');
@@ -3332,6 +3455,7 @@ function howTo() {
   <li><b>Ataques</b>: d20 + bônus ≥ CA do alvo acerta. 20 natural = <b>crítico</b> (dados dobrados).</li>
   <li><b>Posição importa</b>: pelas costas +2, pelo flanco +1, de terreno mais alto +1/+2.</li>
   <li><b>Magias de área</b> atingem aliados também — veja o aviso antes de confirmar.</li>
+  <li><b>A morte é para sempre</b>: quem terminar a batalha caído, sem ser revivido (Pena de Fênix ou cura), deixa o grupo de vez — e a história muda sem ele. Se o <b>seu herói</b> cair, é <b>fim de jogo</b> e a aventura recomeça do zero.</li>
   <li><b>Técnica Dupla</b>: com um aliado adjacente, combinem o dano num golpe que nunca erra.</li>
   <li>Novas habilidades nos níveis 3, 6 e 9. Nível máximo: 12.</li>
   <li>A saga tem <b>21 capítulos em 7 eras</b>, mais <b>5 missões secundárias</b> (★) que abrem no mapa.</li>
@@ -3365,7 +3489,7 @@ function createScreen(mode) {
       m.name = (st.name || 'Herói').replace(/[<>]/g, '').trim().slice(0, 14) || 'Herói';
       if (mode === 'guest') return guestSendHero(m);
       if (mode === 'add') { m.key = 'p_' + Date.now().toString(36); m.pad = null; const target = avgLevel(); while (m.level < target) levelUp(m); m.xp = XP_LV[m.level]; G.party.splice(1, 0, m); saveGame(); return camp('jogadores'); }
-      Object.assign(G, { ver: 2, party: [], gold: 50, items: { pocao: 2, eter: 1, fenix: 0, elixir: 0 }, chapter: 0, done: [] });
+      Object.assign(G, { ver: 2, party: [], gold: 50, items: { pocao: 2, eter: 1, fenix: 0, elixir: 0 }, chapter: 0, done: [], fallen: [] });
       G.party.push(m); const b = COMPANIONS.borin; G.party.push(newMember('borin', b.name, b.race, b.cls, b.gender, b.st));
       saveGame(); if (mode === 'host') return hostLobby(); playChapter(0, false);
     }, 'ok big'));
@@ -3416,6 +3540,8 @@ function camp(tab = 'grupo') {
       <div class="abl">${u.abil.map(a => `<span>${AB[a].nome}</span>`).join('')}</div>`));
     wrap.appendChild(c);
   });
+  if (tab === 'grupo' && (G.fallen || []).length) wrap.appendChild(h('div', '', memorialHTML()));
+  if (tab === 'grupo') {}
   else if (tab === 'jogadores') {
     wrap.appendChild(h('p', '', 'Jogar no sofá: adicione heróis para os amigos e escolha qual controle comanda cada um. "Qualquer" = todos os controles, o teclado e o toque.'));
     G.party.forEach((m, idx) => { const r = h('div', 'member'); r.appendChild(spriteCanvas(memberRecipe(m), 1)); const info = h('div', 'minfo'); const b = h('b'); b.textContent = m.name; info.appendChild(b); info.appendChild(h('small', '', `${RACES[m.race].nome} ${CLASSES[m.cls].nome} • Nv ${m.level}${m.owner && m.owner !== myId() ? ' • jogador online' : ''}`)); r.appendChild(info);
