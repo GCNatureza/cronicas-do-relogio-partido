@@ -111,7 +111,7 @@ function dmgExpr(u, ab, target) {
   const d = parseDice(u.dmg); return `${d.n}d${d.s}+${Math.max(0, mod(u.st[u.atkStat]))}`;
 }
 function saveDC(u, ab) { if (u.team === 'E') return u.dc; return 8 + u.prof + (ab.key === 'sopro' ? mod(u.st.CON) : castMod(u)); }
-function saveMod(t, stat) { if (t.team === 'E') return stat === 'DES' ? t.def.dex : t.boss ? 4 : 1; return mod(t.st[stat]) + (t.saveB || 0); }
+function saveMod(t, stat) { if (t.team === 'E') return (stat === 'DES' ? (t.def ? t.def.dex : 0) : t.boss ? 4 : 1) + (t.diffD || 0); return mod(t.st[stat]) + (t.saveB || 0); }
 const friendly = ab => ab.type === 'heal' || ab.type === 'buff';
 const hitChance = (bonus, ac) => clamp((21 - (ac - bonus)) / 20, .05, .95);
 function sneakOK(u, t) { if (u.cls !== 'ladino' || u.sneakUsed) return false; const s = situ(u, t); if (s.back) return true; return S.units.some(o => isActor(o) && o.team === u.team && o !== u && dist(o, t) === 1); }
@@ -251,14 +251,14 @@ async function enemyAttack(u, t) {
   await diceRoll({ d20, bonus, vs: t.ac, vsLabel: 'CA', ok: hit, crit, notes: sit.notes, who: u.name + ' → ' + t.name, enemy: true });
   const [sx, sy] = unitScreen(t);
   if (!hit) { floatText(sx, sy - (t._h || 20), 'Errou', '#b8c4ff'); sfx('miss'); return; }
-  burst(sx, sy - 10, kind); const amt = rollDice(u.dmg, u, crit) + (u.dmgB || 0); await damage(t, amt, crit, '#ff9090'); if (u.def.drain) await heal(u, Math.ceil(amt / 2));
+  burst(sx, sy - 10, kind); const amt = Math.max(1, rollDice(u.dmg, u, crit) + (u.dmgB || 0)); await damage(t, amt, crit, '#ff9090'); if (u.def.drain) await heal(u, Math.ceil(amt / 2));
 }
 async function enemySave(u, cx, cy, r, dmg, dc, name, kind) {
   if (B) B.lastAttacker = u;
   banner(name, 'E'); face(u, cx, cy); await castFx(u, { x: cx, y: cy }, kind === 'fireball' ? 'fireball' : 'dark'); const [bx, by] = unitScreenOrTile({ x: cx, y: cy }); sfx('boom'); burst(bx, by, 'fireball');
   if (kind !== 'fireball') areaTiles(cx, cy, r).forEach(c => { const [a, b] = toScreen(c.x, c.y, c.h); emit(a, b - 4, 10, { c: '#b070ff', sp: 1, life: 30, s: 2 }); });
   const ts = areaTiles(cx, cy, r).map(c => S.units.find(o => isActor(o) && o.team === 'A' && o.x === c.x && o.y === c.y)).filter(Boolean);
-  for (const t of ts) { const ok = 1 + rnd(20) + mod(t.st.DES) >= dc; let a = rollDice(dmg) + (u.dmgB || 0); if (ok) a = Math.floor(a / 2); const [sx, sy] = unitScreen(t); if (ok) floatText(sx, sy - 40, 'Resistiu', '#b8c4ff'); await damage(t, a, false, '#ffb070'); await sleep(80); }
+  for (const t of ts) { const ok = 1 + rnd(20) + mod(t.st.DES) >= dc; let a = Math.max(1, rollDice(dmg) + (u.dmgB || 0)); if (ok) a = Math.floor(a / 2); const [sx, sy] = unitScreen(t); if (ok) floatText(sx, sy - 40, 'Resistiu', '#b8c4ff'); await damage(t, a, false, '#ffb070'); await sleep(80); }
   await sleep(300);
 }
 function bestArea(u, r, range) {

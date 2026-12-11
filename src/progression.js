@@ -164,3 +164,13 @@ function shopGear(wrap) {
     r.appendChild(h('div', '', `${gearLabel(e)} <small>• ${SLOT_NOME[e.slot]} • para: ${esc(quem)}${owned ? ` • você tem ${owned}` : ''}</small>`));
     const b = btn(`${e.preco} po`, () => { if (G.gold < e.preco) { toast('Ouro insuficiente'); return; } G.gold -= e.preco; newGear(e.id); sfx('coin'); toast(`${e.nome} comprado! Equipe na aba Equipamento.`); saveGame(); camp('loja'); }, 'ok'); if (G.gold < e.preco) b.disabled = true; r.appendChild(b); wrap.appendChild(r); });
 }
+
+// ---------- níveis de dificuldade: somam o mesmo valor a todos os status dos inimigos ----------
+// (PV, CA, acerto, dano, CD das magias, resistências e iniciativa; o deslocamento não muda para ninguém ficar parado)
+const DIFF = { facil: { d: -4, nome: 'Fácil', desc: 'Inimigos com −4 em todos os status' }, medio: { d: -2, nome: 'Médio', desc: 'Inimigos com −2 em todos os status' },
+  dificil: { d: 0, nome: 'Difícil', desc: 'Inimigos como foram criados' }, infernal: { d: 3, nome: 'Infernal', desc: 'Inimigos com +3 em todos os status' } };
+const DIFF_ORDER = ['facil', 'medio', 'dificil', 'infernal'];
+function applyDiff(u) { const d = (DIFF[G.diff || 'dificil'] || DIFF.dificil).d; u.diffD = d; if (!d) return u;
+  u.maxhp = Math.max(1, u.maxhp + d); u.hp = u.maxhp; u.ac = Math.max(5, u.ac + d); u.hit += d; u.dmgB = (u.dmgB || 0) + d; u.dc = (u.dc || 12) + d; u.initMod = (u.initMod || 0) + d; return u; }
+const _makeEnemyBase = makeEnemy; makeEnemy = function (id, boost) { return applyDiff(_makeEnemyBase(id, boost)); };
+const _makeShadowBase = makeShadow; makeShadow = function (m) { return applyDiff(_makeShadowBase(m)); };

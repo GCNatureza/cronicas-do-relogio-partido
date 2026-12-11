@@ -145,6 +145,8 @@ function options() {
   const names = ['Baixa (TVs e celulares simples)', 'Média', 'Alta (HD-2D completo)'];
   const s = screen(`<h2>Opções</h2><h3>Qualidade gráfica</h3><p class="hint">A qualidade Alta liga brilho (bloom), profundidade de campo, raios de luz e névoa. O jogo reduz sozinho se ficar lento.</p>`, 'panel-sc');
   names.forEach((n, i) => s.appendChild(btn(n, () => { V.q = i; try { localStorage.setItem('cronicas_q', i); } catch (e) {} options(); }, V.q === i ? 'ok' : '')));
+  if (G.party && G.party.length) { s.appendChild(h('h3', '', 'Dificuldade da campanha atual')); s.appendChild(h('p', 'hint', 'Vale a partir da próxima batalha. Muda os status de todos os inimigos.'));
+    DIFF_ORDER.forEach(k => s.appendChild(btn(`${DIFF[k].nome}<small>${DIFF[k].desc}</small>`, () => { G.diff = k; saveGame(); options(); }, (G.diff || 'dificil') === k ? 'ok wide' : 'wide'))); }
   s.appendChild(h('h3', '', 'Voz'));
   if (NET.tts) {
     s.appendChild(btn(`🗣 Narração por voz: ${NET.narr ? 'LIGADA' : 'desligada'}<small>Uma voz lê os diálogos da história.</small>`, () => { NET.narr = !NET.narr; try { localStorage.setItem('cronicas_narr', NET.narr ? '1' : '0'); } catch (e) {} options(); }, NET.narr ? 'on wide' : 'wide'));
@@ -189,12 +191,14 @@ function createScreen(mode) {
     wrap.appendChild(btn('🎲 Rolar de novo', () => { sfx('dice'); st.rolls = rollStats(); assign(); draw(); }, ''));
     const fin = {}; STATS.forEach(s => fin[s] = st.base[s] + (rb[s] || 0)); const m = newMember('hero', st.name || 'Herói', st.race, st.cls, st.gender, fin); const tmp = makeHeroUnit(m);
     wrap.appendChild(h('div', 'summary', `PV <b>${m.hpMax}</b> • PM <b>${m.mpMax}</b> • CA <b>${tmp.ac}</b> • Deslocamento <b>${tmp.move}</b>`));
+    if (!mode || mode === 'host') { st.diff = st.diff || 'medio'; wrap.appendChild(h('h3', '', 'Dificuldade')); const dg = h('div', 'seg diff');
+      DIFF_ORDER.forEach(k => dg.appendChild(btn(`${DIFF[k].nome}<small>${DIFF[k].desc}</small>`, () => { st.diff = k; sfx('select'); draw(); }, st.diff === k ? 'on' : ''))); wrap.appendChild(dg); }
     const label = mode === 'add' ? 'Adicionar ao grupo ▶' : mode === 'guest' ? 'Enviar herói para a mesa ▶' : mode === 'host' ? 'Abrir a mesa ▶' : 'Começar a aventura ▶';
     wrap.appendChild(btn(label, () => {
       m.name = (st.name || 'Herói').replace(/[<>]/g, '').trim().slice(0, 14) || 'Herói';
       if (mode === 'guest') return guestSendHero(m);
       if (mode === 'add') { m.key = 'p_' + Date.now().toString(36); m.pad = null; const target = avgLevel(); while (m.level < target) levelUp(m); m.xp = XP_LV[m.level]; G.party.splice(1, 0, m); saveGame(); return camp('jogadores'); }
-      Object.assign(G, { ver: 2, party: [], gold: 50, items: { pocao: 2, eter: 1, fenix: 0, elixir: 0 }, chapter: 0, done: [], fallen: [], gear: [] });
+      Object.assign(G, { ver: 2, party: [], gold: 50, items: { pocao: 2, eter: 1, fenix: 0, elixir: 0 }, chapter: 0, done: [], fallen: [], gear: [], diff: st.diff || 'medio' });
       G.party.push(m); const b = COMPANIONS.borin; G.party.push(newMember('borin', b.name, b.race, b.cls, b.gender, b.st));
       saveGame(); if (mode === 'host') return hostLobby(); playChapter(0, false);
     }, 'ok big'));

@@ -100,7 +100,7 @@ function memorialHTML() {
 }
 
 // ---------- FIM DE JOGO: o herói criado pelo jogador morreu ----------
-function freshGame() { Object.assign(G, { ver: 2, party: [], gold: 0, items: { pocao: 2, eter: 1, fenix: 0, elixir: 0 }, chapter: 0, done: [], fallen: [], seen: {}, gear: [] }); }
+function freshGame() { Object.assign(G, { ver: 2, party: [], gold: 0, items: { pocao: 2, eter: 1, fenix: 0, elixir: 0 }, chapter: 0, done: [], fallen: [], seen: {}, gear: [], diff: G.diff || 'medio' }); }
 async function gameOver(ch, m) {
   playSong('crypt'); await bigBanner('FIM DE JOGO', 'lose'); hud(false);
   const nome = m ? m.name : 'O herói', titulo = m && m.gender === 'f' ? 'a heroína' : 'o herói';
