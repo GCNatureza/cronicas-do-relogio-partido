@@ -309,6 +309,7 @@ async function autoAlly(u) { // usado só em testes automáticos
 }
 async function playerTurn(u, remote) {
   if (!remote && isHost() && u.member && u.member.owner && u.member.owner !== myId()) { const r = await remoteTurn(u); if (r === 'done') { HL = null; return; } }
+  if (G.eggAlex && S.ch === 0 && !remote) return eggTurn(u);
   if (window.AUTOBATTLE && !remote) return autoAlly(u);
   // execução local (ou envio ao líder quando este aparelho é convidado)
   const X = remote || {

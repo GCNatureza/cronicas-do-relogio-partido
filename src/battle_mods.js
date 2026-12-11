@@ -10,7 +10,7 @@ function furySync() {
   });
 }
 function onAllyDown(t) {
-  if (!t.member) return; furySync();
+  if (!t.member) return; furySync(); if (G.eggAlex && S.ch === 0 && t.member.key === 'hero') B.forceEnd = 'egg';
   S.units.filter(o => o.team === 'A' && o.member && !o.ko && o.visible).forEach(o => { const [sx, sy] = unitScreen(o); floatText(sx, sy - 52, 'Fúria!', '#ff5a3a', true); emit(sx, sy - 12, 16, { c: '#ff5030', sp: 1, vy: -.6, life: 34, s: 2 }); });
   if (typeof banner === 'function') banner(`Fúria! Vinguem ${t.name}!`, 'A');
 }

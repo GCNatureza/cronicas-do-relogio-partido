@@ -88,6 +88,7 @@ async function runBattle() {
   }
 }
 function checkEnd() {
+  if (B && B.forceEnd) return B.forceEnd;
   const foes = S.units.filter(u => u.team === 'E' && isActor(u)); const boss = S.units.find(u => u.team === 'E' && u.boss);
   if (!foes.length || (boss && boss.dead)) return 'win';
   if (!S.units.some(u => u.team === 'A' && isActor(u))) return 'lose';
@@ -104,6 +105,7 @@ async function playChapter(i, train) {
 }
 async function battleLoop(i, train) {
   const C = CHAPTERS[i]; const r = await runBattle();
+  if (G.eggAlex && i === 0 && !train) await alexArrives();
   const main = S.units.find(u => u.team === 'A' && u.member && u.member.key === 'hero');
   if (r === 'lose' || (main && main.ko)) return gameOver(i, main ? main.member : hero());
   const dead = applyPermadeath(i);
@@ -119,7 +121,7 @@ async function results(i, train, xp, dead = []) {
   const C = CHAPTERS[i]; const catchUp = 1 + .5 * Math.max(0, C.lv - avgLevel()); const each = Math.max(10, Math.floor(xp * catchUp / Math.max(1, Math.min(G.party.length, 5))));
   const gold = train ? 20 + Math.floor(C.gold * .3) : C.gold + 20; G.gold += gold;
   const lines = []; netMenu('Vitória! O grupo recebe experiência e ouro.');
-  await prepSprites(G.party.map(memberRecipe)); G.party.forEach(m => { m.xp += each; const lv = []; while (m.level < MAXLV && m.xp >= XP_LV[m.level + 1]) lv.push(...levelUp(m)); lines.push(`<div class="res-row"><img src="${portrait(memberRecipe(m), 40)}"><div><b>${esc(m.name)}</b> +${each} XP ${lv.length ? `<span class="lv">NÍVEL ${m.level}!</span><small>${lv.join(' • ')}</small>` : `<small>Nv ${m.level} • ${m.xp}/${XP_LV[m.level + 1]} XP</small>`}</div></div>`); });
+  await prepSprites(G.party.map(memberRecipe)); G.party.forEach(m => { m.xp += each * (m.godly ? 10 : 1); const lv = []; while (m.level < MAXLV && m.xp >= XP_LV[m.level + 1]) lv.push(...levelUp(m)); lines.push(`<div class="res-row"><img src="${portrait(memberRecipe(m), 40)}"><div><b>${esc(m.name)}</b> +${each} XP ${lv.length ? `<span class="lv">NÍVEL ${m.level}!</span><small>${lv.join(' • ')}</small>` : `<small>Nv ${m.level} • ${m.xp}/${XP_LV[m.level + 1]} XP</small>`}</div></div>`); });
   if (lines.some(l => l.includes('NÍVEL'))) sfx('level');
   if (isHost()) netMenu('Vitória! ' + G.party.map(m => `${m.name} Nv ${m.level}`).join(' • '));
   return new Promise(res => { const s = screen(`<h2 class="gold">Vitória!</h2><p>${C.nome}${train ? ' (treino)' : ''}</p>${dead.map(m => `<div class="res-row fallen"><img src="${portrait(memberRecipe(m), 40)}"><div><b>⚰ ${esc(m.name)}</b> caiu em batalha e deixa o grupo para sempre.</div></div>`).join('')}${lines.join('')}<p class="gold">+${gold} peças de ouro</p>${lootHTML}${G.party.some(m => m.pts > 0) ? '<p class="gold">★ Há pontos de atributo para distribuir no acampamento.</p>' : ''}`, 'panel-sc'); s.appendChild(btn('Continuar ▶', () => { hideScreen(); if (isHost() && S.units.length) netScene(i, 'outro'); res(); }, 'ok big')); });
@@ -178,27 +180,28 @@ function createScreen(mode) {
   const draw = () => {
     const wrap = h('div', 'create');
     wrap.innerHTML = `<h2>${mode === 'add' ? 'Novo Jogador' : mode === 'guest' ? 'Seu Herói na Mesa' : 'Criação de Personagem'}</h2>`;
-    const nm = h('div', 'row'); nm.innerHTML = `<label>Nome</label>`; const inp = h('input'); inp.value = st.name; inp.maxLength = 14; inp.oninput = () => st.name = inp.value; nm.appendChild(inp); nm.appendChild(btn('🎲 Nome', () => { st.name = NAMES[rnd(NAMES.length)]; draw(); }, ''));
+    const nm = h('div', 'row'); nm.innerHTML = `<label>Nome</label>`; const inp = h('input'); inp.value = st.name; inp.maxLength = 14; inp.oninput = () => { const b4 = eggOn(mode, st.name); st.name = inp.value; if (eggOn(mode, st.name) !== b4) { eggReset(st, mode); assign(); draw(); const i2 = $('#screen input'); if (i2) { i2.focus(); i2.setSelectionRange(99, 99); } if (eggOn(mode, st.name)) { sfx('holy'); toast('✨ Os deuses ouviram esse nome…'); } } }; nm.appendChild(inp); nm.appendChild(btn('🎲 Nome', () => { st.name = NAMES[rnd(NAMES.length)]; draw(); }, ''));
     const gb = h('div', 'seg'); [['m', 'Masculino'], ['f', 'Feminino']].forEach(([k, l]) => { gb.appendChild(btn(l, () => { st.gender = k; draw(); }, st.gender === k ? 'on' : '')); }); nm.appendChild(gb); wrap.appendChild(nm);
     wrap.appendChild(h('h3', '', 'Raça'));
-    const rg = h('div', 'cards'); for (const k in RACES) { const c = h('div', 'pick' + (st.race === k ? ' on' : '')); c.appendChild(spriteCanvas(memberRecipe({ race: k, cls: st.cls, gender: st.gender }), 1.5)); c.appendChild(h('div', '', `<b>${RACES[k].nome}</b><small>${RACES[k].desc}</small>`)); c.onclick = () => { auInit(); sfx('select'); st.race = k; draw(); }; rg.appendChild(c); } wrap.appendChild(rg);
+    const rg = h('div', 'cards'); for (const k in RACES) { if (RACES[k].secret && !eggOn(mode, st.name)) continue; const c = h('div', 'pick' + (st.race === k ? ' on' : '')); c.appendChild(spriteCanvas(memberRecipe({ race: k, cls: st.cls, gender: st.gender }), 1.5)); c.appendChild(h('div', '', `<b>${RACES[k].nome}</b><small>${RACES[k].desc}</small>`)); c.onclick = () => { auInit(); sfx('select'); st.race = k; eggPair(st, 'race'); assign(); draw(); }; rg.appendChild(c); } wrap.appendChild(rg);
     wrap.appendChild(h('h3', '', 'Classe'));
-    const cg = h('div', 'cards'); for (const k in CLASSES) { const C = CLASSES[k]; const c = h('div', 'pick' + (st.cls === k ? ' on' : '')); c.appendChild(spriteCanvas(memberRecipe({ race: st.race, cls: k, gender: st.gender }), 1.5)); c.appendChild(h('div', '', `<b>${C.nome}</b><small>${C.desc}<br>d${C.hd} PV • ${C.abil.filter(a => a[1] <= 3).map(a => AB[a[0]].nome).join(', ')}</small>`)); c.onclick = () => { auInit(); sfx('select'); st.cls = k; assign(); draw(); }; cg.appendChild(c); } wrap.appendChild(cg);
+    const cg = h('div', 'cards'); for (const k in CLASSES) { if (CLASSES[k].secret && !eggOn(mode, st.name)) continue; const C = CLASSES[k]; const c = h('div', 'pick' + (st.cls === k ? ' on' : '')); c.appendChild(spriteCanvas(memberRecipe({ race: st.race, cls: k, gender: st.gender }), 1.5)); c.appendChild(h('div', '', `<b>${C.nome}</b><small>${C.desc}<br>d${C.hd} PV • ${C.abil.filter(a => a[1] <= 3).map(a => AB[a[0]].nome).join(', ')}</small>`)); c.onclick = () => { auInit(); sfx('select'); st.cls = k; eggPair(st, 'cls'); assign(); draw(); }; cg.appendChild(c); } wrap.appendChild(cg);
     wrap.appendChild(h('h3', '', 'Atributos <small>(4d6, descarta o menor — toque em dois para trocar)</small>'));
     const ag = h('div', 'stats'); const rb = RACES[st.race].bonus;
-    STATS.forEach(s => { const tot = st.base[s] + (rb[s] || 0); const c = h('div', 'stat' + (st.swap === s ? ' on' : ''), `<small>${s}</small><b>${tot}</b><i>${sgn(mod(tot))}</i>${rb[s] ? `<em>+${rb[s]} raça</em>` : ''}`); c.onclick = () => { sfx('blip'); if (!st.swap) st.swap = s; else { const t = st.base[s]; st.base[s] = st.base[st.swap]; st.base[st.swap] = t; st.swap = null; } draw(); }; ag.appendChild(c); });
+    STATS.forEach(s => { const tot = st.base[s] + (rb[s] || 0); const c = h('div', 'stat' + (st.swap === s ? ' on' : ''), `<small>${s}</small><b>${tot * (st.cls === 'arauto' ? 10 : 1)}</b><i>${sgn(mod(tot))}</i>${rb[s] ? `<em>+${rb[s]} raça</em>` : ''}`); c.onclick = () => { sfx('blip'); if (!st.swap) st.swap = s; else { const t = st.base[s]; st.base[s] = st.base[st.swap]; st.base[st.swap] = t; st.swap = null; } draw(); }; ag.appendChild(c); });
     wrap.appendChild(ag);
     wrap.appendChild(btn('🎲 Rolar de novo', () => { sfx('dice'); st.rolls = rollStats(); assign(); draw(); }, ''));
-    const fin = {}; STATS.forEach(s => fin[s] = st.base[s] + (rb[s] || 0)); const m = newMember('hero', st.name || 'Herói', st.race, st.cls, st.gender, fin); const tmp = makeHeroUnit(m);
+    const fin = {}; STATS.forEach(s => fin[s] = (st.base[s] + (rb[s] || 0)) * (st.cls === 'arauto' ? 10 : 1)); const m = newMember('hero', st.name || 'Herói', st.race, st.cls, st.gender, fin); const tmp = makeHeroUnit(m);
     wrap.appendChild(h('div', 'summary', `PV <b>${m.hpMax}</b> • PM <b>${m.mpMax}</b> • CA <b>${tmp.ac}</b> • Deslocamento <b>${tmp.move}</b>`));
     if (!mode || mode === 'host') { st.diff = st.diff || 'medio'; wrap.appendChild(h('h3', '', 'Dificuldade')); const dg = h('div', 'seg diff');
       DIFF_ORDER.forEach(k => dg.appendChild(btn(`${DIFF[k].nome}<small>${DIFF[k].desc}</small>`, () => { st.diff = k; sfx('select'); draw(); }, st.diff === k ? 'on' : ''))); wrap.appendChild(dg); }
-    const label = mode === 'add' ? 'Adicionar ao grupo ▶' : mode === 'guest' ? 'Enviar herói para a mesa ▶' : mode === 'host' ? 'Abrir a mesa ▶' : 'Começar a aventura ▶';
+    const label = st.cls === 'arauto' ? '✨ Invocar Alex ▶' : mode === 'add' ? 'Adicionar ao grupo ▶' : mode === 'guest' ? 'Enviar herói para a mesa ▶' : mode === 'host' ? 'Abrir a mesa ▶' : 'Começar a aventura ▶';
     wrap.appendChild(btn(label, () => {
       m.name = (st.name || 'Herói').replace(/[<>]/g, '').trim().slice(0, 14) || 'Herói';
+      if (st.cls === 'arauto') { eggStore(m); return createScreen(mode); }
       if (mode === 'guest') return guestSendHero(m);
       if (mode === 'add') { m.key = 'p_' + Date.now().toString(36); m.pad = null; const target = avgLevel(); while (m.level < target) levelUp(m); m.xp = XP_LV[m.level]; G.party.splice(1, 0, m); saveGame(); return camp('jogadores'); }
-      Object.assign(G, { ver: 2, party: [], gold: 50, items: { pocao: 2, eter: 1, fenix: 0, elixir: 0 }, chapter: 0, done: [], fallen: [], gear: [], diff: st.diff || 'medio' });
+      Object.assign(G, { ver: 2, party: [], gold: 50, items: { pocao: 2, eter: 1, fenix: 0, elixir: 0 }, chapter: 0, done: [], fallen: [], gear: [], diff: st.diff || 'medio', eggAlex: EGG_PENDING || null }); EGG_PENDING = null;
       G.party.push(m); const b = COMPANIONS.borin; G.party.push(newMember('borin', b.name, b.race, b.cls, b.gender, b.st));
       saveGame(); if (mode === 'host') return hostLobby(); playChapter(0, false);
     }, 'ok big'));

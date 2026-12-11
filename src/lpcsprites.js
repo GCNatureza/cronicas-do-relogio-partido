@@ -2,7 +2,7 @@
 const LPCC = new Map(); const LPC_FI = {};
 LPC_META.frames.forEach(([n, d], i) => { LPC_FI[n] = LPC_FI[n] || {}; (LPC_FI[n][d] = LPC_FI[n][d] || []).push(i); });
 const isRec = x => typeof x === 'string' && (x.includes('|') || /^m_/.test(x));
-function memberRecipe(m) { const g = m.gender || 'm'; return [`r_${m.race}_${g}_back`, `c_${m.cls}_${g}_back`, `r_${m.race}_${g}_body`, `c_${m.cls}_${g}_mid`, `r_${m.race}_${g}_up`, `c_${m.cls}_${g}_top`].filter(k => LPC[k]).join('|'); }
+function memberRecipe(m) { const g = m.gender || 'm', ra = (typeof RACE_SPR !== 'undefined' && RACE_SPR[m.race]) || m.race, cl = (typeof CLS_SPR !== 'undefined' && CLS_SPR[m.cls]) || m.cls; return [`r_${ra}_${g}_back`, `c_${cl}_${g}_back`, `r_${ra}_${g}_body`, `c_${cl}_${g}_mid`, `r_${ra}_${g}_up`, `c_${cl}_${g}_top`].filter(k => LPC[k]).join('|'); }
 const SPK_REC = { eldrin: 'm_eldrin', malakar: 'm_malakar', vorgath: 'm_vorgath', ignaroth: 'm_ignaroth', goblin: 'm_goblin', orc: 'm_orcm' };
 function speakerRec(k) { const m = G.party.find(p => p.key === k); if (m) return memberRecipe(m); if (COMPANIONS[k]) return memberRecipe(COMPANIONS[k]); return (SPEAKERS[k] && SPEAKERS[k].rec) || SPK_REC[k] || null; }
 function loadImg(src) { return new Promise(r => { const i = new Image(); i.onload = () => r(i); i.onerror = () => r(null); i.src = src; }); }

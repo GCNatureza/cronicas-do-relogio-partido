@@ -96,7 +96,7 @@ const _makeHeroUnitBase = makeHeroUnit;
 makeHeroUnit = function (m) {
   const u = _makeHeroUnitBase(m); const cl = CLASSES[m.cls];
   const b = sumBonus([...talentsOf(m).map(t => t[2]), ...gearOf(m).map(e => e.b)]);
-  u.st = { ...m.st }; for (const s in b.st) u.st[s] = Math.min(22, u.st[s] + b.st[s]);
+  u.st = { ...m.st }; for (const s in b.st) u.st[s] = m.godly ? u.st[s] + b.st[s] : Math.min(22, u.st[s] + b.st[s]);
   u.ac = cl.ac(u) + (b.ac || 0); u.move += b.move || 0; u.initMod = mod(u.st.DES) + (b.init || 0);
   u.maxhp += b.hp || 0; u.hp = u.maxhp; u.maxmp += b.mp || 0; u.mp = u.maxmp;
   u.hitB = b.hit || 0; u.atkB = b.atk || 0; u.spellB = b.spell || 0; u.critMin = b.crit || 20; u.saveB = b.save || 0;
@@ -106,18 +106,18 @@ makeHeroUnit = function (m) {
 const _levelUpBase = levelUp;
 levelUp = function (m) {
   const keepSt = { ...m.st }; const notes = _levelUpBase(m); m.st = keepSt; // o aumento automático de atributo foi trocado por pontos à escolha
-  const pts = (m.level === 4 || m.level === 8 || m.level === 12) ? 3 : 1; m.pts = (m.pts || 0) + pts;
+  const pts = ((m.level === 4 || m.level === 8 || m.level === 12) ? 3 : 1) * (m.godly ? 10 : 1); m.pts = (m.pts || 0) + pts;
   const out = notes.filter(n => !/^[A-Z]{3} \+2$/.test(n)); out.push(`+${pts} ponto${pts > 1 ? 's' : ''} de atributo`);
   (TALENTS[m.cls] || []).forEach(([l, nome, b]) => { if (l === m.level) out.push(`Novo talento: ${nome} (${bonusText(b)})`); });
   return out;
 };
 function spendPoint(m, s) {
-  if (!m.pts || m.st[s] >= 20) return; const before = { con: mod(m.st.CON), cast: CLASSES[m.cls].cast ? mod(m.st[CLASSES[m.cls].cast]) : 0 };
+  if (!m.pts || m.st[s] >= (m.godly ? 9999 : 20)) return; const before = { con: mod(m.st.CON), cast: CLASSES[m.cls].cast ? mod(m.st[CLASSES[m.cls].cast]) : 0 };
   m.st[s]++; m.pts--;
   if (mod(m.st.CON) > before.con) m.hpMax += m.level; // CON maior: PV retroativos, como em D&D
   const cast = CLASSES[m.cls].cast; if (cast && mod(m.st[cast]) > before.cast) m.mpMax += 1;
 }
-function autoSpend(m) { const prio = CLASSES[m.cls].prio; let guard = 50; while (m.pts > 0 && guard--) { const s = prio.find(x => m.st[x] < 20 && (x === prio[0] || m.st[prio[0]] >= 20 || m.st[x] < m.st[prio[0]] - 3)) || prio.find(x => m.st[x] < 20); if (!s) break; spendPoint(m, s); } }
+function autoSpend(m) { const prio = CLASSES[m.cls].prio; const cap = m.godly ? 9999 : 20; let guard = 500; while (m.pts > 0 && guard--) { const s = prio.find(x => m.st[x] < cap && (x === prio[0] || m.st[prio[0]] >= cap || m.st[x] < m.st[prio[0]] - 3)) || prio.find(x => m.st[x] < cap); if (!s) break; spendPoint(m, s); } }
 // ---------- tesouros ----------
 function tierFor(lv) { return lv <= 3 ? 1 : lv <= 6 ? 2 : lv <= 9 ? 3 : 4; }
 function newGear(id) { G.gear = G.gear || []; const g = { uid: 'g' + Date.now().toString(36) + Math.floor(Math.random() * 1e4), id }; G.gear.push(g); return g; }
@@ -135,7 +135,7 @@ function campMemberExtras(m, c) {
   const gs = gearOf(m); box.appendChild(h('div', 'mini', '⚔ ' + (gs.length ? gs.map(e => esc(e.nome)).join(' · ') : 'Sem equipamentos — veja a aba Equipamento')));
   if (m.pts > 0) {
     box.appendChild(h('div', 'pts', `★ ${m.pts} ponto${m.pts > 1 ? 's' : ''} de atributo para distribuir`)); const row = h('div', 'ptrow');
-    STATS.forEach(s => { const b = btn(`+${s} <small>${m.st[s]}</small>`, () => { spendPoint(m, s); saveGame(); camp('grupo'); }, 'mini-btn'); if (m.st[s] >= 20) b.disabled = true; row.appendChild(b); });
+    STATS.forEach(s => { const b = btn(`+${s} <small>${m.st[s]}</small>`, () => { spendPoint(m, s); saveGame(); camp('grupo'); }, 'mini-btn'); if (m.st[s] >= (m.godly ? 9999 : 20)) b.disabled = true; row.appendChild(b); });
     row.appendChild(btn('Automático', () => { autoSpend(m); saveGame(); camp('grupo'); }, 'mini-btn ghost')); box.appendChild(row);
   }
   (c.querySelector('.minfo') || c).appendChild(box);

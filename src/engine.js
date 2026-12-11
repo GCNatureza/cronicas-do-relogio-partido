@@ -399,6 +399,7 @@ function render() {
     if (p.t >= p.dur) { PROJ.splice(i, 1); p.res(); } }
   // partículas
   g.globalCompositeOperation = 'lighter';
+  if (typeof EFX !== 'undefined') for (let i = EFX.length - 1; i >= 0; i--) { const e = EFX[i]; e.t++; if (e.t > e.life) { EFX.splice(i, 1); continue; } try { e.draw(g, e.t / e.life, e); } catch (err) {} }
   for (let i = P.length - 1; i >= 0; i--) { const p = P[i]; p.life++; p.x += p.vx; p.y += p.vy; p.vy += p.g; p.vx *= p.fr; p.vy *= p.fr; const a = 1 - p.life / p.max; if (a <= 0) { P.splice(i, 1); continue; }
     if (!p.glow) g.globalCompositeOperation = 'source-over'; g.globalAlpha = a; g.fillStyle = p.c; g.fillRect(p.x - p.s / 2, p.y - p.s / 2, p.s, p.s); if (!p.glow) g.globalCompositeOperation = 'lighter'; }
   g.globalAlpha = 1; g.globalCompositeOperation = 'source-over';
