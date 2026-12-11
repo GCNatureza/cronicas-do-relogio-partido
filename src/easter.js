@@ -12,7 +12,7 @@ CLASSES.arauto = { ...CLASSES.paladino, nome: 'Arauto dos Deuses', hd: 12, mp: 1
   desc: 'Mensageiro dos deuses. Atributos, experiência e pontos de atributo quatro vezes maiores.',
   abil: [['atacar', 1], ['lancadivina', 1], ['juizofinal', 1], ['bencaodivina', 1], ['julgamento', 4], ['tempdivina', 7], ['parartempo', 10]] };
 TALENTS.arauto = [[2, 'Sangue Divino', { hp: 30 }], [5, 'Presença Divina', { ac: 2 }], [8, 'Asas de Luz', { move: 2 }], [11, 'Avatar', { spell: 5, atk: 5 }]];
-const RACE_SPR = { semideus: 'aasimar' }, CLS_SPR = { arauto: 'paladino' };
+const RACE_SPR = {}, CLS_SPR = {};
 let EGG_PENDING = null;
 const normName = s => String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').trim().toLowerCase();
 const eggOn = (mode, name) => mode !== 'guest' && mode !== 'add' && !EGG_PENDING && normName(name) === 'alex';
