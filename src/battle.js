@@ -95,8 +95,8 @@ function abInfo(u, abKey) {
   return ab;
 }
 function hitBonus(u, ab) {
-  if (u.team === 'E') return u.hit + (ab.hitMod || 0);
-  const st = ab.spell ? CLASSES[u.cls].cast : u.atkStat; return u.prof + mod(u.st[st]) + (ab.hitMod || 0);
+  if (u.team === 'E') return u.hit + (ab.hitMod || 0) + (u.conf || 0);
+  const st = ab.spell ? CLASSES[u.cls].cast : u.atkStat; return u.prof + mod(u.st[st]) + (ab.hitMod || 0) + (u.conf || 0) + (u.hitB || 0);
 }
 function dmgExpr(u, ab, target) {
   if (u.team === 'E') return u.dmg;
@@ -111,7 +111,7 @@ function dmgExpr(u, ab, target) {
   const d = parseDice(u.dmg); return `${d.n}d${d.s}+${Math.max(0, mod(u.st[u.atkStat]))}`;
 }
 function saveDC(u, ab) { if (u.team === 'E') return u.dc; return 8 + u.prof + (ab.key === 'sopro' ? mod(u.st.CON) : castMod(u)); }
-function saveMod(t, stat) { if (t.team === 'E') return stat === 'DES' ? t.def.dex : t.boss ? 4 : 1; return mod(t.st[stat]); }
+function saveMod(t, stat) { if (t.team === 'E') return stat === 'DES' ? t.def.dex : t.boss ? 4 : 1; return mod(t.st[stat]) + (t.saveB || 0); }
 const friendly = ab => ab.type === 'heal' || ab.type === 'buff';
 const hitChance = (bonus, ac) => clamp((21 - (ac - bonus)) / 20, .05, .95);
 function sneakOK(u, t) { if (u.cls !== 'ladino' || u.sneakUsed) return false; const s = situ(u, t); if (s.back) return true; return S.units.some(o => isActor(o) && o.team === u.team && o !== u && dist(o, t) === 1); }
@@ -119,9 +119,9 @@ function areaTiles(x, y, r) { const out = []; for (let dy = -r; dy <= r; dy++) f
 function targetsFor(u, ab, x, y) {
   if (ab.type === 'selfheal') return [u];
   if (ab.area) { const ts = areaTiles(ab.range === 0 ? u.x : x, ab.range === 0 ? u.y : y, ab.area).map(c => S.units.find(o => o.visible && !o.dead && o.team !== 'N' && o.x === c.x && o.y === c.y)).filter(Boolean);
-    if (friendly(ab)) return ts.filter(o => o.team === u.team && (ab.type === 'heal' || !o.ko)); if (ab.key === 'giro') return ts.filter(o => o.team !== u.team && !o.ko); return ts.filter(o => o !== u && !o.ko); }
+    if (friendly(ab)) return ts.filter(o => o.team === u.team && !o.ko); if (ab.key === 'giro') return ts.filter(o => o.team !== u.team && !o.ko); return ts.filter(o => o !== u && !o.ko); }
   const o = S.units.find(o => o.visible && !o.dead && o.team !== 'N' && o.x === x && o.y === y); if (!o) return [];
-  if (friendly(ab)) return o.team === u.team && (ab.type === 'heal' || !o.ko) ? [o] : [];
+  if (friendly(ab)) return o.team === u.team && !o.ko ? [o] : [];
   return o.team !== u.team && !o.ko ? [o] : [];
 }
 function rangeTiles(u, ab) {
@@ -158,6 +158,7 @@ async function castFx(u, t, kind) {
 
 // ---------- Resolução ----------
 async function damage(t, amt, crit, color) {
+  { const src = B && B.lastAttacker; if (src && src.team !== t.team && amt > 0) amt += dmgBonusOf(src); }
   t.hp -= amt; t.flash = 14; if (t.rec && t.hp > 0) playAnim(t, 'hurt', 3); const [sx, sy] = unitScreen(t); floatText(sx, sy - (t._h || 20), String(amt), crit ? '#ffd23a' : color || '#fff', crit);
   sfx(crit ? 'crit' : 'hit', t); if (crit) { V.shake = 10; V.flash = 4; }
   if (t.hp <= 0 && t.race === 'meioorc' && !t.used.implacavel) { t.used.implacavel = 1; t.hp = 1; floatText(sx, sy - 40, 'Implacável!', '#ff9a40', true); return; }
@@ -165,13 +166,15 @@ async function damage(t, amt, crit, color) {
 }
 async function down(t) {
   t.hp = 0; const [sx, sy] = unitScreen(t);
-  if (t.team === 'A') { t.ko = true; floatText(sx, sy - 34, 'Caído!', '#ff8080'); sfx('death', t); return; }
+  { const src = B && B.lastAttacker; if (src && src !== t && src.team !== t.team && !src.dead && !src.ko) gainConf(src); }
+  if (t.team === 'A') { t.ko = true; floatText(sx, sy - 34, 'Caído!', '#ff8080'); sfx('death', t); onAllyDown(t); return; }
   t.dead = true; sfx('death', t); B.xp += t.xp || 0; emit(sx, sy - 10, 30, { c: '#bba', sp: 1, life: 40, s: 2, glow: 0 }); emit(sx, sy - 10, 14, { c: t.boss ? '#ffd040' : '#ff5050', sp: 1.3, life: 30, s: 2 });
   for (let i = 0; i < 20; i++) { t.alpha = 1 - i / 20; t.hop = i * .6; await nextFrame(); } t.visible = false;
   if (t.boss) { floatText(sx, sy - 30, 'DERROTADO!', '#ffd040', true); }
 }
-async function heal(t, amt) { if (t.ko) { t.ko = false; t.hp = 0; } t.hp = Math.min(t.maxhp, t.hp + amt); const [sx, sy] = unitScreen(t); floatText(sx, sy - (t._h || 20), '+' + amt, '#6dff9a'); burst(sx, sy - 6, 'heal'); }
+async function heal(t, amt, revive) { if (t.ko) { if (!revive) return; t.ko = false; t.hp = 0; onAllyRevive(t); } t.hp = Math.min(t.maxhp, t.hp + amt); const [sx, sy] = unitScreen(t); floatText(sx, sy - (t._h || 20), '+' + amt, '#6dff9a'); burst(sx, sy - 6, 'heal'); }
 async function useAbility(u, abKey, x, y) {
+  if (B) B.lastAttacker = u;
   if (abKey === 'dupla' && !partnerFor(u)) abKey = 'atacar';
   const ab = abInfo(u, abKey); const tile0 = { x, y };
   u.mp -= ab.mp || 0; if (ab.once) u.used[abKey] = 1;
@@ -193,9 +196,11 @@ async function useAbility(u, abKey, x, y) {
   const single = targets.length === 1;
   for (const t of targets) {
     const [sx, sy] = unitScreen(t);
-    if (ab.type === 'heal' || ab.type === 'selfheal') { sfx('heal'); await heal(t, rollDice(ab.heal, u)); continue; }
+    if (ab.type === 'heal' || ab.type === 'selfheal') { sfx('heal'); await heal(t, rollDice(ab.heal, u) + (ab.spell ? u.spellB || 0 : 0)); continue; }
     if (ab.type === 'buff') {
       if (ab.key === 'inspirar') { t.insp = rollDice('1d6'); floatText(sx, sy - (t._h || 20), 'Inspirado +' + t.insp, '#ffe14a'); }
+      if (ab.inspireAll) { t.insp = rollDice('1d6'); floatText(sx, sy - (t._h || 20), 'Inspirado +' + t.insp, '#ffe14a'); }
+      if (ab.acUp) { if (!t.acT) { t.acB = 2; t.ac += 2; } t.acT = 2; floatText(sx, sy - (t._h || 20), 'CA +2', '#9fd4ff'); }
       if (ab.key === 'aura') { if (!t.acT) { t.acB = 2; t.ac += 2; } t.acT = 2; floatText(sx, sy - (t._h || 20), 'CA +2', '#9fd4ff'); }
       emit(sx, sy - 12, 18, { c: '#ffe9a0', sp: .6, vy: -.6, life: 40, s: 2 }); await sleep(250); continue;
     }
@@ -208,11 +213,11 @@ async function useAbility(u, abKey, x, y) {
         if (u.insp) { bonus += u.insp; notes.push('inspiração +' + u.insp); u.insp = 0; }
         if (u.dis) { bonus -= u.dis; notes.push('zombado −' + u.dis); u.dis = 0; }
         const d20 = 1 + rnd(20);
-        const total = d20 + bonus; const hit = d20 === 20 || (d20 !== 1 && total >= t.ac); const crit = d20 === 20;
+        const total = d20 + bonus; const crit = d20 >= (u.critMin || 20); const hit = crit || (d20 !== 1 && total >= t.ac);
         if (single) await diceRoll({ d20, bonus, vs: t.ac, vsLabel: 'CA', ok: hit, crit, notes, who: u.name + ' → ' + t.name + (nh > 1 ? ` (${hi + 1}/${nh})` : '') });
         if (!hit) { floatText(sx, sy - (t._h || 20), 'Errou', '#b8c4ff'); sfx('miss'); t.ox = 4; await sleep(120); t.ox = 0; continue; }
         burst(sx, sy - 10, fxKind);
-        let amt = rollDice(dmgExpr(u, ab, t), u, crit); if (ab.extra) amt += rollDice(ab.extra, u, crit); if (ab.undeadExtra && t.undead) amt += rollDice(ab.undeadExtra, u, crit);
+        let amt = rollDice(dmgExpr(u, ab, t), u, crit); if (ab.extra) amt += rollDice(ab.extra, u, crit); if (ab.undeadExtra && t.undead) amt += rollDice(ab.undeadExtra, u, crit); if (u.team === 'A') amt += ab.spell ? (u.spellB || 0) : (u.atkB || 0);
         if (sneakOK(u, t)) { const n = Math.ceil(u.level / 2) + 1; amt += rollDice(n + 'd6', u, crit); u.sneakUsed = true; floatText(sx, sy - 44, 'Ataque Furtivo!', '#ffb0ff'); }
         if (u.cls === 'guerreiro' && u.level >= 5 && abKey === 'atacar') amt += rollDice(dmgExpr(u, ab, t), u);
         await damage(t, amt, crit);
@@ -226,11 +231,11 @@ async function useAbility(u, abKey, x, y) {
       burst(sx, sy - 10, fxKind);
       if (ab.stop) { if (!ok) { t.stopped = 1; floatText(sx, sy - 34, 'Hipnotizado!', '#d0a8ff'); } else floatText(sx, sy - 34, 'Resistiu', '#b8c4ff'); continue; }
       if (ab.debuff && !ok) { t.dis = ab.debuff; floatText(sx, sy - 46, '−' + ab.debuff + ' no ataque', '#d0a8ff'); }
-      let amt = rollDice(dmgExpr(u, ab, t), u); if (ab.key === 'chama' && t.undead) amt += rollDice(u.level >= 5 ? '2d8' : '1d8'); if (ab.key === 'sopro') amt += rollDice(Math.floor(u.level / 2) + 'd6');
+      let amt = rollDice(dmgExpr(u, ab, t), u); if (ab.key === 'chama' && t.undead) amt += rollDice(u.level >= 5 ? '2d8' : '1d8'); if (ab.key === 'sopro') amt += rollDice(Math.floor(u.level / 2) + 'd6'); amt += u.spellB || 0;
       if (ok) { amt = Math.floor(amt / 2); floatText(sx, sy - 40, 'Resistiu', '#b8c4ff'); }
       await damage(t, amt, false, '#ffb070');
     } else if (ab.type === 'auto') {
-      burst(sx, sy - 10, fxKind); let amt = abKey === 'dupla' ? rollDice(dmgExpr(u, abInfo(u, 'atacar')), u) + rollDice(dmgExpr(partner, abInfo(partner, 'atacar')), partner) + rollDice('1d8') : rollDice(ab.dmg, u);
+      burst(sx, sy - 10, fxKind); let amt = abKey === 'dupla' ? rollDice(dmgExpr(u, abInfo(u, 'atacar')), u) + rollDice(dmgExpr(partner, abInfo(partner, 'atacar')), partner) + rollDice('1d8') : rollDice(ab.dmg, u) + (u.spellB || 0);
       await damage(t, amt, abKey === 'dupla');
     }
     await sleep(single ? 200 : 90);
@@ -239,15 +244,17 @@ async function useAbility(u, abKey, x, y) {
 }
 // habilidades especiais de inimigos
 async function enemyAttack(u, t) {
+  if (B) B.lastAttacker = u;
   face(u, t.x, t.y); const kind = u.def.fx || (u.range > 1 ? 'dark' : 'slash');
   await castFx(u, t, kind);
-  const sit = situ(u, t); let bonus = u.hit + sit.b; if (u.dis) { bonus -= u.dis; sit.notes.push('zombado −' + u.dis); u.dis = 0; } const d20 = 1 + rnd(20); const total = d20 + bonus; const hit = d20 === 20 || (d20 !== 1 && total >= t.ac); const crit = d20 === 20;
+  const sit = situ(u, t); let bonus = u.hit + sit.b + (u.conf || 0); if (u.dis) { bonus -= u.dis; sit.notes.push('zombado −' + u.dis); u.dis = 0; } const d20 = 1 + rnd(20); const total = d20 + bonus; const hit = d20 === 20 || (d20 !== 1 && total >= t.ac); const crit = d20 === 20;
   await diceRoll({ d20, bonus, vs: t.ac, vsLabel: 'CA', ok: hit, crit, notes: sit.notes, who: u.name + ' → ' + t.name, enemy: true });
   const [sx, sy] = unitScreen(t);
   if (!hit) { floatText(sx, sy - (t._h || 20), 'Errou', '#b8c4ff'); sfx('miss'); return; }
   burst(sx, sy - 10, kind); const amt = rollDice(u.dmg, u, crit) + (u.dmgB || 0); await damage(t, amt, crit, '#ff9090'); if (u.def.drain) await heal(u, Math.ceil(amt / 2));
 }
 async function enemySave(u, cx, cy, r, dmg, dc, name, kind) {
+  if (B) B.lastAttacker = u;
   banner(name, 'E'); face(u, cx, cy); await castFx(u, { x: cx, y: cy }, kind === 'fireball' ? 'fireball' : 'dark'); const [bx, by] = unitScreenOrTile({ x: cx, y: cy }); sfx('boom'); burst(bx, by, 'fireball');
   if (kind !== 'fireball') areaTiles(cx, cy, r).forEach(c => { const [a, b] = toScreen(c.x, c.y, c.h); emit(a, b - 4, 10, { c: '#b070ff', sp: 1, life: 30, s: 2 }); });
   const ts = areaTiles(cx, cy, r).map(c => S.units.find(o => isActor(o) && o.team === 'A' && o.x === c.x && o.y === c.y)).filter(Boolean);
@@ -257,7 +264,7 @@ async function enemySave(u, cx, cy, r, dmg, dc, name, kind) {
 function bestArea(u, r, range) {
   let best = null; S.map.g.flat().forEach(c => { if (!c.t || dist(c, u) > range) return; const tiles = areaTiles(c.x, c.y, r); let n = 0, bad = 0; tiles.forEach(tc => { const o = S.units.find(o => isActor(o) && o.x === tc.x && o.y === tc.y); if (o) { if (o.team === 'A') n++; else bad++; } }); const sc = n - bad * 1.5; if (n && (!best || sc > best.sc)) best = { x: c.x, y: c.y, sc, n }; }); return best;
 }
-async function bossSpecial(u) {
+async function bossSpecial(u) { if (B) B.lastAttacker = u;
   const d = u.def;
   if (d.raise && u.hp < u.maxhp / 2 && !u.used.raise) { u.used.raise = 1; banner('Erguer os Mortos', 'E'); sfx('dark'); for (let i = 0; i < 2; i++) { const c = nearestFree(u.x + (i ? 1 : -1), u.y + 1); if (!c) break; const s = makeEnemy(typeof d.raise === 'string' ? d.raise : 'esq', Math.max(0, (S.lv || 1) - (MON[typeof d.raise === 'string' ? d.raise : 'esq'].lv || 1))); s.xp = 30; place(s, c); s.alpha = 0; S.units.push(s); const [sx, sy] = toScreen(c.x, c.y, c.h); emit(sx, sy, 30, { c: '#a050ff', sp: 1, vy: -.6, life: 40, s: 2 }); for (let k = 0; k < 15; k++) { s.alpha = k / 15; await nextFrame(); } s.alpha = 1; } await sleep(400); return true; }
   if (d.breath && (u.used.cool || 0) <= 0) { const b = bestArea(u, 1, 3); if (b && b.n >= 2) { u.used.cool = 2; await enemySave(u, b.x, b.y, 1, d.breath, u.dc, d.fx === 'fire' ? 'Torrente de Chamas' : 'Sopro Devastador', 'fireball'); return true; } }
@@ -292,7 +299,7 @@ async function aiTurn(u) {
 // ---------- Turno do jogador ----------
 async function autoAlly(u) { // usado só em testes automáticos
   const reach = reachable(u); const opts = [{ x: u.x, y: u.y, node: null }, ...[...reach.values()].map(n => ({ x: n.x, y: n.y, node: n }))];
-  const hurt = S.units.find(o => o.team === 'A' && o.visible && (o.ko || o.hp < o.maxhp * .4));
+  const hurt = S.units.find(o => o.team === 'A' && o.visible && (!o.ko && o.hp < o.maxhp * .4));
   if (hurt && u.abil.includes('palavra') && canUse(u, 'palavra')) { const o = opts.find(o => dist(o, hurt) <= 4); if (o) { if (o.node) await walkPath(u, o.node); return useAbility(u, hurt.ko ? 'palavra' : 'palavra', hurt.x, hurt.y); } }
   let best = null;
   for (const k of u.abil) { const ab = abInfo(u, k); if (!canUse(u, k) || ab.type === 'heal' || ab.type === 'selfheal' || ab.type === 'buff' || ab.stop || ab.range === 0 || ab.area) continue;
@@ -346,7 +353,7 @@ async function playerTurn(u, remote) {
 }
 async function useItem(t, id) {
   G.items[id]--; banner(SHOP.find(s => s.id === id).nome, 'A'); sfx('heal');
-  if (id === 'pocao') await heal(t, rollDice('2d4+4')); else if (id === 'elixir') await heal(t, rollDice('6d8+10')); else if (id === 'eter') { t.mp = Math.min(t.maxmp, t.mp + 4); const [sx, sy] = unitScreen(t); floatText(sx, sy - 24, '+4 PM', '#7fb4ff'); burst(sx, sy - 8, 'missile'); } else await heal(t, Math.ceil(t.maxhp / 2));
+  if (id === 'pocao') await heal(t, rollDice('2d4+4')); else if (id === 'elixir') await heal(t, rollDice('6d8+10')); else if (id === 'eter') { t.mp = Math.min(t.maxmp, t.mp + 4); const [sx, sy] = unitScreen(t); floatText(sx, sy - 24, '+4 PM', '#7fb4ff'); burst(sx, sy - 8, 'missile'); } else await heal(t, Math.ceil(t.maxhp / 2), true);
   await sleep(400);
 }
 function previewText(u, ab, x, y) {

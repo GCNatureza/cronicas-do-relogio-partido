@@ -193,6 +193,7 @@ input{background:#fbf3dc;color:var(--ink);border:2px solid var(--ink2);font-fami
 .padmode .gfocus{outline-color:#d18a12!important;box-shadow:0 0 0 5px rgba(209,138,18,.28),0 0 16px rgba(255,200,80,.8)!important}
 .padmode .btn.gfocus::before{color:#d18a12}
 .res-row.fallen{opacity:.85;filter:grayscale(.85);border-left:3px solid #6a4a3a;padding-left:6px}.memorial{margin-top:10px;border-top:1px dashed rgba(80,50,20,.4);padding-top:6px}.memorial h3{margin:4px 0;font-family:Cinzel,serif}
+.prog{margin-top:4px}.pts{color:#8a5a10;font-weight:700;margin:4px 0}.ptrow{display:flex;flex-wrap:wrap;gap:4px}.btn.mini-btn{padding:4px 8px;font-size:.85em;min-width:0}.btn.slot-btn{display:block;width:100%;text-align:left;margin:3px 0;padding:6px 10px;font-size:.9em}.btn.slot-btn.on{outline:2px solid #c99a3a}.gear-list{margin:0 0 10px 40px;display:flex;flex-direction:column;gap:4px}.gear-list .btn{text-align:left}.res-row.loot{border-left:3px solid #c99a3a;padding-left:6px}
 </style>
 </head>
 <body>
@@ -626,7 +627,7 @@ const NAMES = ['Aren', 'Kaela', 'Thorin', 'Ysolde', 'Rurik', 'Selene', 'Bram', '
 const SHOP = [
   { id: 'pocao', nome: 'Poção de Cura', preco: 25, desc: 'Cura 2d4+4 PV', icon: 'flask_big_red' },
   { id: 'eter', nome: 'Éter Arcano', preco: 40, desc: 'Recupera 4 PM', icon: 'flask_big_blue' },
-  { id: 'fenix', nome: 'Pena da Fênix', preco: 80, desc: 'Levanta caído com metade dos PV', icon: 'flask_big_yellow' },
+  { id: 'fenix', nome: 'Pena da Fênix', preco: 120, desc: 'A ÚNICA forma de levantar um caído (volta com metade dos PV)', icon: 'flask_big_yellow' },
   { id: 'elixir', nome: 'Elixir Maior', preco: 150, desc: 'Cura 6d8+10 PV', icon: 'flask_big_green' },
 ];
 
@@ -668,6 +669,7 @@ const CHAPTERS = [
       ['s', 'borin', '{N}! Finalmente! Achei que você ia perder o badalar do sino de novo. Ha!'],
       ['s', 'eldrin', 'Calma, Borin. Meu aprendiz sempre chega quando precisa chegar.'],
       ['s', 'eldrin', '{N}, preste atenção. Quando o sino tocar, sinta o fluxo do tempo. Você tem o dom — mais do que imagina.'],
+      ['s', 'eldrin', 'E antes do sino, um presente. Uma Pena da Fênix para cada um de vocês. Só ela traz alguém de volta do limiar da morte — nenhuma magia de cura consegue isso.'], ['eff', 'fenixGift'], ['s', 'borin', 'Uma pena… E eu achando que ia ganhar uma caneca nova.'],
       ['fx', 'bell'], ['music', null],
       ['n', 'O sino toca… e o mundo PARA. As folhas congelam no ar. As chamas das lanternas ficam imóveis como vidro.'],
       ['s', 'eldrin', 'Não… não pode ser agora! Ele me encontrou!'],
@@ -1347,7 +1349,7 @@ function memorialHTML() {
 }
 
 // ---------- FIM DE JOGO: o herói criado pelo jogador morreu ----------
-function freshGame() { Object.assign(G, { ver: 2, party: [], gold: 0, items: { pocao: 2, eter: 1, fenix: 0, elixir: 0 }, chapter: 0, done: [], fallen: [], seen: {} }); }
+function freshGame() { Object.assign(G, { ver: 2, party: [], gold: 0, items: { pocao: 2, eter: 1, fenix: 0, elixir: 0 }, chapter: 0, done: [], fallen: [], seen: {}, gear: [] }); }
 async function gameOver(ch, m) {
   playSong('crypt'); await bigBanner('FIM DE JOGO', 'lose'); hud(false);
   const nome = m ? m.name : 'O herói', titulo = m && m.gender === 'f' ? 'a heroína' : 'o herói';
@@ -2416,8 +2418,8 @@ function abInfo(u, abKey) {
   return ab;
 }
 function hitBonus(u, ab) {
-  if (u.team === 'E') return u.hit + (ab.hitMod || 0);
-  const st = ab.spell ? CLASSES[u.cls].cast : u.atkStat; return u.prof + mod(u.st[st]) + (ab.hitMod || 0);
+  if (u.team === 'E') return u.hit + (ab.hitMod || 0) + (u.conf || 0);
+  const st = ab.spell ? CLASSES[u.cls].cast : u.atkStat; return u.prof + mod(u.st[st]) + (ab.hitMod || 0) + (u.conf || 0) + (u.hitB || 0);
 }
 function dmgExpr(u, ab, target) {
   if (u.team === 'E') return u.dmg;
@@ -2432,7 +2434,7 @@ function dmgExpr(u, ab, target) {
   const d = parseDice(u.dmg); return `${d.n}d${d.s}+${Math.max(0, mod(u.st[u.atkStat]))}`;
 }
 function saveDC(u, ab) { if (u.team === 'E') return u.dc; return 8 + u.prof + (ab.key === 'sopro' ? mod(u.st.CON) : castMod(u)); }
-function saveMod(t, stat) { if (t.team === 'E') return stat === 'DES' ? t.def.dex : t.boss ? 4 : 1; return mod(t.st[stat]); }
+function saveMod(t, stat) { if (t.team === 'E') return stat === 'DES' ? t.def.dex : t.boss ? 4 : 1; return mod(t.st[stat]) + (t.saveB || 0); }
 const friendly = ab => ab.type === 'heal' || ab.type === 'buff';
 const hitChance = (bonus, ac) => clamp((21 - (ac - bonus)) / 20, .05, .95);
 function sneakOK(u, t) { if (u.cls !== 'ladino' || u.sneakUsed) return false; const s = situ(u, t); if (s.back) return true; return S.units.some(o => isActor(o) && o.team === u.team && o !== u && dist(o, t) === 1); }
@@ -2440,9 +2442,9 @@ function areaTiles(x, y, r) { const out = []; for (let dy = -r; dy <= r; dy++) f
 function targetsFor(u, ab, x, y) {
   if (ab.type === 'selfheal') return [u];
   if (ab.area) { const ts = areaTiles(ab.range === 0 ? u.x : x, ab.range === 0 ? u.y : y, ab.area).map(c => S.units.find(o => o.visible && !o.dead && o.team !== 'N' && o.x === c.x && o.y === c.y)).filter(Boolean);
-    if (friendly(ab)) return ts.filter(o => o.team === u.team && (ab.type === 'heal' || !o.ko)); if (ab.key === 'giro') return ts.filter(o => o.team !== u.team && !o.ko); return ts.filter(o => o !== u && !o.ko); }
+    if (friendly(ab)) return ts.filter(o => o.team === u.team && !o.ko); if (ab.key === 'giro') return ts.filter(o => o.team !== u.team && !o.ko); return ts.filter(o => o !== u && !o.ko); }
   const o = S.units.find(o => o.visible && !o.dead && o.team !== 'N' && o.x === x && o.y === y); if (!o) return [];
-  if (friendly(ab)) return o.team === u.team && (ab.type === 'heal' || !o.ko) ? [o] : [];
+  if (friendly(ab)) return o.team === u.team && !o.ko ? [o] : [];
   return o.team !== u.team && !o.ko ? [o] : [];
 }
 function rangeTiles(u, ab) {
@@ -2479,6 +2481,7 @@ async function castFx(u, t, kind) {
 
 // ---------- Resolução ----------
 async function damage(t, amt, crit, color) {
+  { const src = B && B.lastAttacker; if (src && src.team !== t.team && amt > 0) amt += dmgBonusOf(src); }
   t.hp -= amt; t.flash = 14; if (t.rec && t.hp > 0) playAnim(t, 'hurt', 3); const [sx, sy] = unitScreen(t); floatText(sx, sy - (t._h || 20), String(amt), crit ? '#ffd23a' : color || '#fff', crit);
   sfx(crit ? 'crit' : 'hit', t); if (crit) { V.shake = 10; V.flash = 4; }
   if (t.hp <= 0 && t.race === 'meioorc' && !t.used.implacavel) { t.used.implacavel = 1; t.hp = 1; floatText(sx, sy - 40, 'Implacável!', '#ff9a40', true); return; }
@@ -2486,13 +2489,15 @@ async function damage(t, amt, crit, color) {
 }
 async function down(t) {
   t.hp = 0; const [sx, sy] = unitScreen(t);
-  if (t.team === 'A') { t.ko = true; floatText(sx, sy - 34, 'Caído!', '#ff8080'); sfx('death', t); return; }
+  { const src = B && B.lastAttacker; if (src && src !== t && src.team !== t.team && !src.dead && !src.ko) gainConf(src); }
+  if (t.team === 'A') { t.ko = true; floatText(sx, sy - 34, 'Caído!', '#ff8080'); sfx('death', t); onAllyDown(t); return; }
   t.dead = true; sfx('death', t); B.xp += t.xp || 0; emit(sx, sy - 10, 30, { c: '#bba', sp: 1, life: 40, s: 2, glow: 0 }); emit(sx, sy - 10, 14, { c: t.boss ? '#ffd040' : '#ff5050', sp: 1.3, life: 30, s: 2 });
   for (let i = 0; i < 20; i++) { t.alpha = 1 - i / 20; t.hop = i * .6; await nextFrame(); } t.visible = false;
   if (t.boss) { floatText(sx, sy - 30, 'DERROTADO!', '#ffd040', true); }
 }
-async function heal(t, amt) { if (t.ko) { t.ko = false; t.hp = 0; } t.hp = Math.min(t.maxhp, t.hp + amt); const [sx, sy] = unitScreen(t); floatText(sx, sy - (t._h || 20), '+' + amt, '#6dff9a'); burst(sx, sy - 6, 'heal'); }
+async function heal(t, amt, revive) { if (t.ko) { if (!revive) return; t.ko = false; t.hp = 0; onAllyRevive(t); } t.hp = Math.min(t.maxhp, t.hp + amt); const [sx, sy] = unitScreen(t); floatText(sx, sy - (t._h || 20), '+' + amt, '#6dff9a'); burst(sx, sy - 6, 'heal'); }
 async function useAbility(u, abKey, x, y) {
+  if (B) B.lastAttacker = u;
   if (abKey === 'dupla' && !partnerFor(u)) abKey = 'atacar';
   const ab = abInfo(u, abKey); const tile0 = { x, y };
   u.mp -= ab.mp || 0; if (ab.once) u.used[abKey] = 1;
@@ -2514,9 +2519,11 @@ async function useAbility(u, abKey, x, y) {
   const single = targets.length === 1;
   for (const t of targets) {
     const [sx, sy] = unitScreen(t);
-    if (ab.type === 'heal' || ab.type === 'selfheal') { sfx('heal'); await heal(t, rollDice(ab.heal, u)); continue; }
+    if (ab.type === 'heal' || ab.type === 'selfheal') { sfx('heal'); await heal(t, rollDice(ab.heal, u) + (ab.spell ? u.spellB || 0 : 0)); continue; }
     if (ab.type === 'buff') {
       if (ab.key === 'inspirar') { t.insp = rollDice('1d6'); floatText(sx, sy - (t._h || 20), 'Inspirado +' + t.insp, '#ffe14a'); }
+      if (ab.inspireAll) { t.insp = rollDice('1d6'); floatText(sx, sy - (t._h || 20), 'Inspirado +' + t.insp, '#ffe14a'); }
+      if (ab.acUp) { if (!t.acT) { t.acB = 2; t.ac += 2; } t.acT = 2; floatText(sx, sy - (t._h || 20), 'CA +2', '#9fd4ff'); }
       if (ab.key === 'aura') { if (!t.acT) { t.acB = 2; t.ac += 2; } t.acT = 2; floatText(sx, sy - (t._h || 20), 'CA +2', '#9fd4ff'); }
       emit(sx, sy - 12, 18, { c: '#ffe9a0', sp: .6, vy: -.6, life: 40, s: 2 }); await sleep(250); continue;
     }
@@ -2529,11 +2536,11 @@ async function useAbility(u, abKey, x, y) {
         if (u.insp) { bonus += u.insp; notes.push('inspiração +' + u.insp); u.insp = 0; }
         if (u.dis) { bonus -= u.dis; notes.push('zombado −' + u.dis); u.dis = 0; }
         const d20 = 1 + rnd(20);
-        const total = d20 + bonus; const hit = d20 === 20 || (d20 !== 1 && total >= t.ac); const crit = d20 === 20;
+        const total = d20 + bonus; const crit = d20 >= (u.critMin || 20); const hit = crit || (d20 !== 1 && total >= t.ac);
         if (single) await diceRoll({ d20, bonus, vs: t.ac, vsLabel: 'CA', ok: hit, crit, notes, who: u.name + ' → ' + t.name + (nh > 1 ? ` (${hi + 1}/${nh})` : '') });
         if (!hit) { floatText(sx, sy - (t._h || 20), 'Errou', '#b8c4ff'); sfx('miss'); t.ox = 4; await sleep(120); t.ox = 0; continue; }
         burst(sx, sy - 10, fxKind);
-        let amt = rollDice(dmgExpr(u, ab, t), u, crit); if (ab.extra) amt += rollDice(ab.extra, u, crit); if (ab.undeadExtra && t.undead) amt += rollDice(ab.undeadExtra, u, crit);
+        let amt = rollDice(dmgExpr(u, ab, t), u, crit); if (ab.extra) amt += rollDice(ab.extra, u, crit); if (ab.undeadExtra && t.undead) amt += rollDice(ab.undeadExtra, u, crit); if (u.team === 'A') amt += ab.spell ? (u.spellB || 0) : (u.atkB || 0);
         if (sneakOK(u, t)) { const n = Math.ceil(u.level / 2) + 1; amt += rollDice(n + 'd6', u, crit); u.sneakUsed = true; floatText(sx, sy - 44, 'Ataque Furtivo!', '#ffb0ff'); }
         if (u.cls === 'guerreiro' && u.level >= 5 && abKey === 'atacar') amt += rollDice(dmgExpr(u, ab, t), u);
         await damage(t, amt, crit);
@@ -2547,11 +2554,11 @@ async function useAbility(u, abKey, x, y) {
       burst(sx, sy - 10, fxKind);
       if (ab.stop) { if (!ok) { t.stopped = 1; floatText(sx, sy - 34, 'Hipnotizado!', '#d0a8ff'); } else floatText(sx, sy - 34, 'Resistiu', '#b8c4ff'); continue; }
       if (ab.debuff && !ok) { t.dis = ab.debuff; floatText(sx, sy - 46, '−' + ab.debuff + ' no ataque', '#d0a8ff'); }
-      let amt = rollDice(dmgExpr(u, ab, t), u); if (ab.key === 'chama' && t.undead) amt += rollDice(u.level >= 5 ? '2d8' : '1d8'); if (ab.key === 'sopro') amt += rollDice(Math.floor(u.level / 2) + 'd6');
+      let amt = rollDice(dmgExpr(u, ab, t), u); if (ab.key === 'chama' && t.undead) amt += rollDice(u.level >= 5 ? '2d8' : '1d8'); if (ab.key === 'sopro') amt += rollDice(Math.floor(u.level / 2) + 'd6'); amt += u.spellB || 0;
       if (ok) { amt = Math.floor(amt / 2); floatText(sx, sy - 40, 'Resistiu', '#b8c4ff'); }
       await damage(t, amt, false, '#ffb070');
     } else if (ab.type === 'auto') {
-      burst(sx, sy - 10, fxKind); let amt = abKey === 'dupla' ? rollDice(dmgExpr(u, abInfo(u, 'atacar')), u) + rollDice(dmgExpr(partner, abInfo(partner, 'atacar')), partner) + rollDice('1d8') : rollDice(ab.dmg, u);
+      burst(sx, sy - 10, fxKind); let amt = abKey === 'dupla' ? rollDice(dmgExpr(u, abInfo(u, 'atacar')), u) + rollDice(dmgExpr(partner, abInfo(partner, 'atacar')), partner) + rollDice('1d8') : rollDice(ab.dmg, u) + (u.spellB || 0);
       await damage(t, amt, abKey === 'dupla');
     }
     await sleep(single ? 200 : 90);
@@ -2560,15 +2567,17 @@ async function useAbility(u, abKey, x, y) {
 }
 // habilidades especiais de inimigos
 async function enemyAttack(u, t) {
+  if (B) B.lastAttacker = u;
   face(u, t.x, t.y); const kind = u.def.fx || (u.range > 1 ? 'dark' : 'slash');
   await castFx(u, t, kind);
-  const sit = situ(u, t); let bonus = u.hit + sit.b; if (u.dis) { bonus -= u.dis; sit.notes.push('zombado −' + u.dis); u.dis = 0; } const d20 = 1 + rnd(20); const total = d20 + bonus; const hit = d20 === 20 || (d20 !== 1 && total >= t.ac); const crit = d20 === 20;
+  const sit = situ(u, t); let bonus = u.hit + sit.b + (u.conf || 0); if (u.dis) { bonus -= u.dis; sit.notes.push('zombado −' + u.dis); u.dis = 0; } const d20 = 1 + rnd(20); const total = d20 + bonus; const hit = d20 === 20 || (d20 !== 1 && total >= t.ac); const crit = d20 === 20;
   await diceRoll({ d20, bonus, vs: t.ac, vsLabel: 'CA', ok: hit, crit, notes: sit.notes, who: u.name + ' → ' + t.name, enemy: true });
   const [sx, sy] = unitScreen(t);
   if (!hit) { floatText(sx, sy - (t._h || 20), 'Errou', '#b8c4ff'); sfx('miss'); return; }
   burst(sx, sy - 10, kind); const amt = rollDice(u.dmg, u, crit) + (u.dmgB || 0); await damage(t, amt, crit, '#ff9090'); if (u.def.drain) await heal(u, Math.ceil(amt / 2));
 }
 async function enemySave(u, cx, cy, r, dmg, dc, name, kind) {
+  if (B) B.lastAttacker = u;
   banner(name, 'E'); face(u, cx, cy); await castFx(u, { x: cx, y: cy }, kind === 'fireball' ? 'fireball' : 'dark'); const [bx, by] = unitScreenOrTile({ x: cx, y: cy }); sfx('boom'); burst(bx, by, 'fireball');
   if (kind !== 'fireball') areaTiles(cx, cy, r).forEach(c => { const [a, b] = toScreen(c.x, c.y, c.h); emit(a, b - 4, 10, { c: '#b070ff', sp: 1, life: 30, s: 2 }); });
   const ts = areaTiles(cx, cy, r).map(c => S.units.find(o => isActor(o) && o.team === 'A' && o.x === c.x && o.y === c.y)).filter(Boolean);
@@ -2578,7 +2587,7 @@ async function enemySave(u, cx, cy, r, dmg, dc, name, kind) {
 function bestArea(u, r, range) {
   let best = null; S.map.g.flat().forEach(c => { if (!c.t || dist(c, u) > range) return; const tiles = areaTiles(c.x, c.y, r); let n = 0, bad = 0; tiles.forEach(tc => { const o = S.units.find(o => isActor(o) && o.x === tc.x && o.y === tc.y); if (o) { if (o.team === 'A') n++; else bad++; } }); const sc = n - bad * 1.5; if (n && (!best || sc > best.sc)) best = { x: c.x, y: c.y, sc, n }; }); return best;
 }
-async function bossSpecial(u) {
+async function bossSpecial(u) { if (B) B.lastAttacker = u;
   const d = u.def;
   if (d.raise && u.hp < u.maxhp / 2 && !u.used.raise) { u.used.raise = 1; banner('Erguer os Mortos', 'E'); sfx('dark'); for (let i = 0; i < 2; i++) { const c = nearestFree(u.x + (i ? 1 : -1), u.y + 1); if (!c) break; const s = makeEnemy(typeof d.raise === 'string' ? d.raise : 'esq', Math.max(0, (S.lv || 1) - (MON[typeof d.raise === 'string' ? d.raise : 'esq'].lv || 1))); s.xp = 30; place(s, c); s.alpha = 0; S.units.push(s); const [sx, sy] = toScreen(c.x, c.y, c.h); emit(sx, sy, 30, { c: '#a050ff', sp: 1, vy: -.6, life: 40, s: 2 }); for (let k = 0; k < 15; k++) { s.alpha = k / 15; await nextFrame(); } s.alpha = 1; } await sleep(400); return true; }
   if (d.breath && (u.used.cool || 0) <= 0) { const b = bestArea(u, 1, 3); if (b && b.n >= 2) { u.used.cool = 2; await enemySave(u, b.x, b.y, 1, d.breath, u.dc, d.fx === 'fire' ? 'Torrente de Chamas' : 'Sopro Devastador', 'fireball'); return true; } }
@@ -2613,7 +2622,7 @@ async function aiTurn(u) {
 // ---------- Turno do jogador ----------
 async function autoAlly(u) { // usado só em testes automáticos
   const reach = reachable(u); const opts = [{ x: u.x, y: u.y, node: null }, ...[...reach.values()].map(n => ({ x: n.x, y: n.y, node: n }))];
-  const hurt = S.units.find(o => o.team === 'A' && o.visible && (o.ko || o.hp < o.maxhp * .4));
+  const hurt = S.units.find(o => o.team === 'A' && o.visible && (!o.ko && o.hp < o.maxhp * .4));
   if (hurt && u.abil.includes('palavra') && canUse(u, 'palavra')) { const o = opts.find(o => dist(o, hurt) <= 4); if (o) { if (o.node) await walkPath(u, o.node); return useAbility(u, hurt.ko ? 'palavra' : 'palavra', hurt.x, hurt.y); } }
   let best = null;
   for (const k of u.abil) { const ab = abInfo(u, k); if (!canUse(u, k) || ab.type === 'heal' || ab.type === 'selfheal' || ab.type === 'buff' || ab.stop || ab.range === 0 || ab.area) continue;
@@ -2667,7 +2676,7 @@ async function playerTurn(u, remote) {
 }
 async function useItem(t, id) {
   G.items[id]--; banner(SHOP.find(s => s.id === id).nome, 'A'); sfx('heal');
-  if (id === 'pocao') await heal(t, rollDice('2d4+4')); else if (id === 'elixir') await heal(t, rollDice('6d8+10')); else if (id === 'eter') { t.mp = Math.min(t.maxmp, t.mp + 4); const [sx, sy] = unitScreen(t); floatText(sx, sy - 24, '+4 PM', '#7fb4ff'); burst(sx, sy - 8, 'missile'); } else await heal(t, Math.ceil(t.maxhp / 2));
+  if (id === 'pocao') await heal(t, rollDice('2d4+4')); else if (id === 'elixir') await heal(t, rollDice('6d8+10')); else if (id === 'eter') { t.mp = Math.min(t.maxmp, t.mp + 4); const [sx, sy] = unitScreen(t); floatText(sx, sy - 24, '+4 PM', '#7fb4ff'); burst(sx, sy - 8, 'missile'); } else await heal(t, Math.ceil(t.maxhp / 2), true);
   await sleep(400);
 }
 function previewText(u, ab, x, y) {
@@ -2684,6 +2693,196 @@ function previewText(u, ab, x, y) {
   if (ts.length > 4) lines.push(`+${ts.length - 4} alvos`);
   if (friendlyHit.length) lines.push('<b class="r">⚠ Atinge aliados!</b>');
   return { html: lines.join('<hr>'), ok: true };
+}
+
+// ================= FÚRIA (aliado caído) E CONFIANÇA (inimigo derrotado) =================
+// Fúria: enquanto houver companheiros caídos, os vivos causam +2 de dano por caído (até +6) e andam +1 casa por caído (até +2).
+// Dura até o fim da batalha ou até o caído ser levantado com a Pena da Fênix.
+function furyN(u) { if (!u || u.team !== 'A' || !u.member || u.ko || !S || !S.units) return 0; return S.units.filter(o => o.team === 'A' && o.member && o.ko && o.visible).length; }
+function dmgBonusOf(u) { return Math.min(6, furyN(u) * 2) + (u.conf || 0); }
+function furySync() {
+  S.units.filter(o => o.team === 'A' && o.member && !o.ko && o.visible).forEach(o => {
+    const want = Math.min(2, furyN(o)), had = o.furyMove || 0; if (want !== had) { o.move += want - had; o.furyMove = want; }
+    if (want && !o._auraSaved) { o._auraSaved = 1; o._aura0 = o.aura; o.aura = '#ff4a30'; } else if (!want && o._auraSaved) { o._auraSaved = 0; o.aura = o._aura0; }
+  });
+}
+function onAllyDown(t) {
+  if (!t.member) return; furySync();
+  S.units.filter(o => o.team === 'A' && o.member && !o.ko && o.visible).forEach(o => { const [sx, sy] = unitScreen(o); floatText(sx, sy - 52, 'Fúria!', '#ff5a3a', true); emit(sx, sy - 12, 16, { c: '#ff5030', sp: 1, vy: -.6, life: 34, s: 2 }); });
+  if (typeof banner === 'function') banner(`Fúria! Vinguem ${t.name}!`, 'A');
+}
+function onAllyRevive(t) { if (!t.member) return; if (t.furyMove) { t.move -= t.furyMove; t.furyMove = 0; } if (t._auraSaved) { t._auraSaved = 0; t.aura = t._aura0; } furySync(); }
+// Confiança: cada inimigo derrotado dá +1 no acerto, +1 de dano e +1 de CA (máximo 3) até o fim da batalha. Vale para heróis e monstros.
+function gainConf(u) {
+  if ((u.conf || 0) >= 3) return; u.conf = (u.conf || 0) + 1; u.ac += 1;
+  const [sx, sy] = unitScreen(u); floatText(sx, sy - 58, u.conf === 3 ? 'Confiança máxima!' : 'Confiante!', '#ffd24a'); emit(sx, sy - 12, 12, { c: '#ffe070', sp: .8, vy: -.7, life: 30, s: 2 });
+}
+
+// ================= EVOLUÇÃO: habilidades e talentos em todo nível, pontos de atributo e equipamentos =================
+// ---------- novas habilidades ativas (níveis 4, 7, 10 e 12) ----------
+Object.assign(AB, {
+  investida: { nome: 'Investida Precisa', type: 'attack', mp: 1, range: 1, hitMod: 2, extra: '1d8', fx: 'slash', desc: '+2 no acerto, +1d8 de dano.' },
+  redemoinho: { nome: 'Redemoinho de Aço', type: 'attack', mp: 3, range: 0, area: 1, extra: '2d6', fx: 'slash', desc: 'Gira a arma: todos os adjacentes, +2d6.' },
+  sismico: { nome: 'Golpe Sísmico', type: 'save', save: 'CON', mp: 4, range: 0, area: 2, dmg: '4d8', fx: 'fireball', desc: 'Racha o chão ao redor: 4d8 (CON reduz).' },
+  campeao: { nome: 'Fúria do Campeão', type: 'attack', mp: 5, range: 1, hits: 3, extra: '1d10', fx: 'slash', desc: 'Três golpes seguidos, cada um +1d10.' },
+  acida: { nome: 'Flecha Ácida', type: 'save', save: 'DES', spell: 1, mp: 2, range: 5, dmg: '3d6', debuff: 2, fx: 'missile', desc: '3d6 de ácido e −2 no próximo ataque do alvo.' },
+  conegelo: { nome: 'Cone de Gelo', type: 'save', save: 'CON', spell: 1, mp: 4, range: 0, area: 2, dmg: '5d8', fx: 'missile', desc: 'Frio cortante ao redor: 5d8.' },
+  desintegrar: { nome: 'Desintegrar', type: 'save', save: 'DES', spell: 1, mp: 6, range: 5, dmg: '10d6+10', fx: 'dark', desc: 'Um raio verde que apaga o alvo: 10d6+10.' },
+  parartempo: { nome: 'Parar o Tempo', type: 'save', save: 'SAB', spell: 1, mp: 8, range: 6, area: 2, stop: 1, fx: 'missile', desc: 'Congela no tempo todos os inimigos da área.' },
+  armaesp: { nome: 'Arma Espiritual', type: 'attack', spell: 1, mp: 2, range: 4, dmg: '2d8', fx: 'holy', desc: 'Uma arma de luz golpeia à distância: 2d8.' },
+  guardiao: { nome: 'Guardiões da Fé', type: 'save', save: 'DES', spell: 1, mp: 4, range: 5, area: 1, dmg: '4d8', fx: 'holy', desc: 'Sentinelas sagradas: 4d8 em área.' },
+  curacompleta: { nome: 'Cura Completa', type: 'heal', spell: 1, mp: 6, range: 1, heal: '8d8+M', fx: 'heal', desc: 'Cura enorme em um aliado (não revive).' },
+  tempdivina: { nome: 'Tempestade Divina', type: 'save', save: 'DES', spell: 1, mp: 7, range: 6, area: 2, dmg: '6d10', fx: 'holy', desc: 'Colunas de luz: 6d10 em área grande.' },
+  envenenada: { nome: 'Flecha Envenenada', type: 'attack', mp: 1, hitMod: 1, extra: '2d6', fx: 'arrow', desc: '+1 no acerto, +2d6 de veneno.' },
+  atordoante: { nome: 'Tiro Atordoante', type: 'attack', mp: 2, extra: '1d6', stun: 'CON', fx: 'arrow', desc: 'Pode deixar o alvo atordoado (CON).' },
+  laminas: { nome: 'Chuva de Lâminas', type: 'attack', mp: 3, range: 5, area: 1, extra: '2d6', fx: 'arrow', desc: 'Lâminas em área: +2d6.' },
+  assassino: { nome: 'Golpe do Assassino', type: 'attack', mp: 5, hitMod: 4, extra: '8d6', fx: 'arrow', desc: '+4 no acerto, +8d6.' },
+  escudofe: { nome: 'Escudo da Fé', type: 'buff', spell: 1, mp: 1, range: 4, acUp: 1, fx: 'holy', desc: 'Um aliado ganha CA +2 por 2 turnos.' },
+  trovejante: { nome: 'Golpe Trovejante', type: 'attack', mp: 3, range: 1, extra: '3d8', stun: 'CON', fx: 'holy', desc: '+3d8 e pode atordoar (CON).' },
+  luzcurativa: { nome: 'Luz Curativa', type: 'heal', spell: 1, mp: 5, range: 0, area: 2, heal: '4d8+M', fx: 'heal', desc: 'Cura os aliados ao redor (não revive).' },
+  julgamento: { nome: 'Julgamento', type: 'attack', mp: 6, range: 1, hitMod: 2, extra: '6d8', undeadExtra: '3d8', fx: 'holy', desc: '+6d8 sagrado (+3d8 em mortos-vivos).' },
+  dissonancia: { nome: 'Dissonância', type: 'save', save: 'SAB', spell: 1, mp: 2, range: 0, area: 1, dmg: '3d6', debuff: 2, fx: 'dark', desc: 'Acorde horrível ao redor: 3d6 e −2 no ataque.' },
+  bravura: { nome: 'Canção de Bravura', type: 'buff', spell: 1, mp: 3, range: 0, area: 2, inspireAll: 1, fx: 'heal', desc: 'Inspira todos os aliados próximos (+1d6 no próximo ataque).' },
+  grito: { nome: 'Grito Destruidor', type: 'save', save: 'CON', spell: 1, mp: 5, range: 5, dmg: '6d8+10', fx: 'missile', desc: 'Uma nota que estilhaça: 6d8+10.' },
+  balada: { nome: 'Balada da Esperança', type: 'heal', spell: 1, mp: 6, range: 0, area: 3, heal: '4d8+M', fx: 'heal', desc: 'Cura todo o grupo por perto (não revive).' },
+  marca: { nome: 'Marca do Caçador', type: 'attack', mp: 1, hitMod: 2, extra: '1d6', fx: 'arrow', desc: '+2 no acerto, +1d6.' },
+  flecharel: { nome: 'Flecha Relâmpago', type: 'save', save: 'DES', spell: 1, mp: 3, range: 6, area: 1, dmg: '4d8', fx: 'missile', desc: 'A flecha vira um raio: 4d8 em área.' },
+  espinhos: { nome: 'Chuva de Espinhos', type: 'attack', mp: 4, range: 6, area: 2, extra: '1d10', fx: 'arrow', desc: 'Flechas com espinhos em área grande.' },
+  tiroperf: { nome: 'Tiro Perfeito', type: 'attack', mp: 5, hitMod: 5, extra: '6d8', fx: 'arrow', desc: '+5 no acerto, +6d8.' },
+  toque: { nome: 'Toque Arrepiante', type: 'attack', spell: 1, mp: 1, range: 4, dmg: '2d8', drain: 1, fx: 'dark', desc: '2d8 e rouba metade como PV.' },
+  adagas: { nome: 'Nuvem de Adagas', type: 'save', save: 'DES', spell: 1, mp: 3, range: 5, area: 1, dmg: '4d6', fx: 'dark', desc: 'Adagas espectrais: 4d6 em área.' },
+  circulo: { nome: 'Círculo da Morte', type: 'save', save: 'CON', spell: 1, mp: 6, range: 6, area: 2, dmg: '6d8', fx: 'dark', desc: 'Energia negativa: 6d8 em área grande.' },
+  pacto: { nome: 'Pacto Sombrio', type: 'attack', spell: 1, mp: 7, range: 5, dmg: '8d10', drain: 1, fx: 'dark', desc: '8d10 e rouba metade como PV.' },
+  chutevoador: { nome: 'Chute Voador', type: 'attack', mp: 1, range: 1, hitMod: 2, extra: '1d8', fx: 'slash', desc: '+2 no acerto, +1d8.' },
+  tripla: { nome: 'Rajada Tripla', type: 'attack', mp: 3, range: 1, hits: 3, fx: 'slash', desc: 'Três golpes rápidos.' },
+  toquemorte: { nome: 'Toque da Morte Silenciosa', type: 'attack', mp: 5, range: 1, extra: '8d6', fx: 'slash', desc: '+8d6 com um único toque.' },
+  corpovazio: { nome: 'Corpo de Diamante', type: 'selfheal', mp: 4, once: 1, heal: '8d8+L', fx: 'heal', desc: 'Recupera 8d8 + nível PV. 1x por batalha.' },
+  muralha: { nome: 'Muralha de Espinhos', type: 'save', save: 'DES', spell: 1, mp: 2, range: 4, area: 1, dmg: '3d6', fx: 'missile', desc: 'Espinhos brotam do chão: 3d6 em área.' },
+  tempgelo: { nome: 'Tempestade de Gelo', type: 'save', save: 'DES', spell: 1, mp: 4, range: 6, area: 1, dmg: '5d6', fx: 'missile', desc: 'Granizo pesado: 5d6 em área.' },
+  furianat: { nome: 'Fúria da Natureza', type: 'save', save: 'DES', spell: 1, mp: 6, range: 6, area: 2, dmg: '7d6', fx: 'fireball', desc: 'A terra se revolta: 7d6 em área grande.' },
+  renascer: { nome: 'Renascer da Floresta', type: 'heal', spell: 1, mp: 7, range: 0, area: 3, heal: '5d8+M', fx: 'heal', desc: 'Cura todo o grupo por perto (não revive).' },
+});
+const NEW_ACTIVES = { guerreiro: ['investida', 'redemoinho', 'sismico', 'campeao'], mago: ['acida', 'conegelo', 'desintegrar', 'parartempo'], clerigo: ['armaesp', 'guardiao', 'curacompleta', 'tempdivina'],
+  ladino: ['envenenada', 'atordoante', 'laminas', 'assassino'], paladino: ['escudofe', 'trovejante', 'luzcurativa', 'julgamento'], bardo: ['dissonancia', 'bravura', 'grito', 'balada'],
+  patrulheiro: ['marca', 'flecharel', 'espinhos', 'tiroperf'], bruxo: ['toque', 'adagas', 'circulo', 'pacto'], monge: ['chutevoador', 'tripla', 'toquemorte', 'corpovazio'], druida: ['muralha', 'tempgelo', 'furianat', 'renascer'] };
+for (const c in NEW_ACTIVES) NEW_ACTIVES[c].forEach((a, i) => { AB[a].key = a; CLASSES[c].abil.push([a, [4, 7, 10, 12][i]]); });
+// ---------- talentos passivos (níveis 2, 5, 8 e 11) ----------
+// ac: CA • move: deslocamento • hp/mp: máximo • atk: dano das armas • hit: acerto • spell: dano e cura de magias • crit: crítico a partir de • save: resistências • init: iniciativa
+const TALENTS = {
+  guerreiro: [[2, 'Estilo Defensivo', { ac: 1 }], [5, 'Mestria em Armas', { atk: 2 }], [8, 'Robustez', { hp: 12 }], [11, 'Crítico Aprimorado', { crit: 19 }]],
+  mago: [[2, 'Recuperação Arcana', { mp: 3 }], [5, 'Potencializar Magia', { spell: 2 }], [8, 'Mente Afiada', { save: 1, mp: 3 }], [11, 'Mestre Arcano', { spell: 3 }]],
+  clerigo: [[2, 'Bênção da Fé', { spell: 1 }], [5, 'Armadura Abençoada', { ac: 1 }], [8, 'Golpe Divino', { atk: 3 }], [11, 'Intervenção Divina', { hp: 10, spell: 2 }]],
+  ladino: [[2, 'Ação Ardilosa', { move: 1 }], [5, 'Esquiva Sobrenatural', { ac: 1 }], [8, 'Mãos Precisas', { hit: 1 }], [11, 'Golpe de Sorte', { crit: 19 }]],
+  paladino: [[2, 'Estilo de Proteção', { ac: 1 }], [5, 'Ataque Extra', { atk: 2 }], [8, 'Aura de Coragem', { save: 2 }], [11, 'Golpe Radiante', { atk: 3 }]],
+  bardo: [[2, 'Pau para Toda Obra', { init: 2 }], [5, 'Fonte de Inspiração', { mp: 3 }], [8, 'Segredos Mágicos', { spell: 2 }], [11, 'Inspiração Superior', { hit: 1, mp: 2 }]],
+  patrulheiro: [[2, 'Explorador Nato', { move: 1 }], [5, 'Ataque Extra', { atk: 2 }], [8, 'Pés Ligeiros', { init: 2, ac: 1 }], [11, 'Olhos de Águia', { hit: 2 }]],
+  bruxo: [[2, 'Invocação Agonizante', { spell: 1 }], [5, 'Pele de Sombras', { ac: 1 }], [8, 'Favor do Patrono', { mp: 4 }], [11, 'Arcano Místico', { spell: 3 }]],
+  monge: [[2, 'Movimento sem Armadura', { move: 1 }], [5, 'Ataque Extra', { atk: 2 }], [8, 'Evasão', { ac: 1, save: 1 }], [11, 'Corpo Perfeito', { hp: 15 }]],
+  druida: [[2, 'Círculo da Terra', { mp: 3 }], [5, 'Pele de Casca', { ac: 1 }], [8, 'Fúria Natural', { spell: 2 }], [11, 'Corpo Atemporal', { hp: 10, save: 1 }]],
+};
+const BONUS_TXT = { ac: v => `CA +${v}`, move: v => `+${v} de deslocamento`, hp: v => `+${v} PV`, mp: v => `+${v} PM`, atk: v => `+${v} de dano com armas`, hit: v => `+${v} no acerto`, spell: v => `+${v} no dano e na cura das magias`, crit: v => `crítico com ${v}–20`, save: v => `+${v} nas resistências`, init: v => `+${v} de iniciativa`, st: o => Object.entries(o).map(([k, v]) => `${k} +${v}`).join(', ') };
+const bonusText = b => Object.entries(b).map(([k, v]) => BONUS_TXT[k] ? BONUS_TXT[k](v) : '').filter(Boolean).join(', ');
+
+// ---------- equipamentos ----------
+const ALL_CLS = Object.keys(CLASSES);
+const WG = { espada: ['guerreiro', 'paladino', 'bardo'], martelo: ['guerreiro', 'paladino', 'clerigo'], arco: ['ladino', 'patrulheiro'], cajado: ['mago', 'druida', 'bruxo'], maca: ['clerigo', 'druida'], punhos: ['monge'], adaga: ['ladino', 'bardo', 'bruxo'] };
+const AG = { tecido: ALL_CLS, couro: ALL_CLS.filter(c => c !== 'mago' && c !== 'monge'), malha: ['guerreiro', 'paladino', 'clerigo', 'patrulheiro'], placas: ['guerreiro', 'paladino'] };
+const EQUIP = {};
+const eq = (id, slot, tier, nome, b, cls, icon, desc) => { EQUIP[id] = { id, slot, tier, nome, b, cls: cls || ALL_CLS, icon, preco: [0, 60, 150, 320, 600][tier] + (slot === 'acess' ? 20 : 0), desc }; };
+// armas (ícones do conjunto 0x72)
+[['espada', 'weapon_regular_sword', ['Espada Curta', 'Espada Longa', 'Espada Rúnica', 'Lâmina do Alvorecer']], ['martelo', 'weapon_hammer', ['Martelo de Guerra', 'Malho de Ferro', 'Martelo Trovejante', 'Martelo dos Titãs']],
+ ['arco', 'weapon_bow', ['Arco Curto', 'Arco Longo', 'Arco Élfico', 'Arco das Estrelas']], ['cajado', 'weapon_red_magic_staff', ['Cajado de Carvalho', 'Cajado Rúnico', 'Cajado Arcano', 'Cetro das Eras']],
+ ['maca', 'weapon_mace', ['Maça Simples', 'Maça Abençoada', 'Maça Solar', 'Maça do Amanhecer']], ['punhos', 'weapon_knife', ['Faixas de Couro', 'Manoplas de Ferro', 'Punhos do Vento', 'Punhos do Dragão']],
+ ['adaga', 'weapon_knife', ['Adaga', 'Adaga Afiada', 'Adaga Sombria', 'Presa do Eclipse']]].forEach(([g, icon, names]) => names.forEach((n, i) => {
+  const t = i + 1; const caster = g === 'cajado'; const b = caster ? { spell: t, hit: t > 2 ? 1 : 0 } : g === 'maca' ? { atk: t - 1, spell: Math.ceil(t / 2), hit: t > 2 ? 1 : 0 } : { hit: Math.min(2, t), atk: t - 1 }; if (t === 4 && !caster) b.crit = 19; Object.keys(b).forEach(k => { if (!b[k]) delete b[k]; });
+  eq(`${g}${t}`, 'arma', t, n, b, WG[g], icon); }));
+// armaduras
+[['tecido', ['Túnica Reforçada', 'Manto do Aprendiz', 'Manto Arcano', 'Manto das Eras'], t => ({ ac: t > 2 ? 1 : 0, mp: t + 1, spell: t > 2 ? t - 2 : 0 })],
+ ['couro', ['Gibão de Couro', 'Couro Batido', 'Couro de Dragão', 'Couro Sombrio'], t => ({ ac: Math.ceil(t / 2), init: t > 2 ? 1 : 0 })],
+ ['malha', ['Cota de Malha', 'Brunea', 'Malha Élfica', 'Malha Celestial'], t => ({ ac: [1, 2, 2, 3][t - 1], save: t > 2 ? 1 : 0 })],
+ ['placas', ['Meia-Armadura', 'Armadura de Placas', 'Placas Rúnicas', 'Placas do Paladino Eterno'], t => ({ ac: [1, 2, 3, 3][t - 1], hp: t > 2 ? 8 * (t - 2) : 0 })]].forEach(([g, names, f]) => names.forEach((n, i) => {
+  const t = i + 1, b = f(t); Object.keys(b).forEach(k => { if (!b[k]) delete b[k]; }); eq(`${g}${t}`, 'armadura', t, n, b, AG[g], 'flask_big_blue'); }));
+// acessórios
+[['anelfor', 'Anel da Força', [1, 1, 2, 2], v => ({ st: { FOR: v } })], ['aneldes', 'Anel da Agilidade', [1, 1, 2, 2], v => ({ st: { DES: v } })], ['amulsab', 'Amuleto da Sabedoria', [1, 1, 2, 2], v => ({ st: { SAB: v } })],
+ ['amulint', 'Amuleto do Intelecto', [1, 1, 2, 2], v => ({ st: { INT: v } })], ['broche', 'Broche do Carisma', [1, 1, 2, 2], v => ({ st: { CAR: v } })], ['colar', 'Colar Vital', [6, 10, 16, 24], v => ({ hp: v, st: v > 10 ? { CON: 1 } : undefined })],
+ ['botas', 'Botas Velozes', [1, 1, 1, 2], (v, t) => ({ move: v, init: t })], ['protecao', 'Anel de Proteção', [1, 1, 2, 2], v => ({ ac: v, save: v })], ['talisma', 'Talismã da Sorte', [1, 1, 2, 2], v => ({ hit: v, crit: 19 })]].forEach(([g, nome, vals, f]) => vals.forEach((v, i) => {
+  const t = i + 1; if (g === 'talisma' && t < 3) return; const b = f(v, t); Object.keys(b).forEach(k => { if (b[k] === undefined) delete b[k]; }); eq(`${g}${t}`, 'acess', t, nome + ['', ' +1', ' +2', ' Lendário'][i], b, ALL_CLS, 'flask_big_yellow'); }));
+const SLOT_NOME = { arma: 'Arma', armadura: 'Armadura', acess: 'Acessório' };
+function gearOf(m) { const e = m.eq || {}; return ['arma', 'armadura', 'acess'].map(s => (G.gear || []).find(g => g.uid === e[s])).filter(Boolean).map(g => EQUIP[g.id]).filter(Boolean); }
+function talentsOf(m) { return (TALENTS[m.cls] || []).filter(([l]) => m.level >= l); }
+function sumBonus(list) { const o = { st: {} }; list.forEach(b => { for (const k in b) { if (k === 'st') { for (const s in b.st) o.st[s] = (o.st[s] || 0) + b.st[s]; } else if (k === 'crit') o.crit = Math.min(o.crit || 20, b.crit); else o[k] = (o[k] || 0) + b[k]; } }); return o; }
+// aplica talentos e equipamentos à unidade de batalha
+const _makeHeroUnitBase = makeHeroUnit;
+makeHeroUnit = function (m) {
+  const u = _makeHeroUnitBase(m); const cl = CLASSES[m.cls];
+  const b = sumBonus([...talentsOf(m).map(t => t[2]), ...gearOf(m).map(e => e.b)]);
+  u.st = { ...m.st }; for (const s in b.st) u.st[s] = Math.min(22, u.st[s] + b.st[s]);
+  u.ac = cl.ac(u) + (b.ac || 0); u.move += b.move || 0; u.initMod = mod(u.st.DES) + (b.init || 0);
+  u.maxhp += b.hp || 0; u.hp = u.maxhp; u.maxmp += b.mp || 0; u.mp = u.maxmp;
+  u.hitB = b.hit || 0; u.atkB = b.atk || 0; u.spellB = b.spell || 0; u.critMin = b.crit || 20; u.saveB = b.save || 0;
+  return u;
+};
+// ---------- pontos de atributo a cada nível ----------
+const _levelUpBase = levelUp;
+levelUp = function (m) {
+  const keepSt = { ...m.st }; const notes = _levelUpBase(m); m.st = keepSt; // o aumento automático de atributo foi trocado por pontos à escolha
+  const pts = (m.level === 4 || m.level === 8 || m.level === 12) ? 3 : 1; m.pts = (m.pts || 0) + pts;
+  const out = notes.filter(n => !/^[A-Z]{3} \+2$/.test(n)); out.push(`+${pts} ponto${pts > 1 ? 's' : ''} de atributo`);
+  (TALENTS[m.cls] || []).forEach(([l, nome, b]) => { if (l === m.level) out.push(`Novo talento: ${nome} (${bonusText(b)})`); });
+  return out;
+};
+function spendPoint(m, s) {
+  if (!m.pts || m.st[s] >= 20) return; const before = { con: mod(m.st.CON), cast: CLASSES[m.cls].cast ? mod(m.st[CLASSES[m.cls].cast]) : 0 };
+  m.st[s]++; m.pts--;
+  if (mod(m.st.CON) > before.con) m.hpMax += m.level; // CON maior: PV retroativos, como em D&D
+  const cast = CLASSES[m.cls].cast; if (cast && mod(m.st[cast]) > before.cast) m.mpMax += 1;
+}
+function autoSpend(m) { const prio = CLASSES[m.cls].prio; let guard = 50; while (m.pts > 0 && guard--) { const s = prio.find(x => m.st[x] < 20 && (x === prio[0] || m.st[prio[0]] >= 20 || m.st[x] < m.st[prio[0]] - 3)) || prio.find(x => m.st[x] < 20); if (!s) break; spendPoint(m, s); } }
+// ---------- tesouros ----------
+function tierFor(lv) { return lv <= 3 ? 1 : lv <= 6 ? 2 : lv <= 9 ? 3 : 4; }
+function newGear(id) { G.gear = G.gear || []; const g = { uid: 'g' + Date.now().toString(36) + Math.floor(Math.random() * 1e4), id }; G.gear.push(g); return g; }
+function rollLoot(ch, train) {
+  if (train && Math.random() > .3) return null; const C = CHAPTERS[ch]; const t = Math.min(4, tierFor(C.lv) + (C.boss && Math.random() < .35 ? 1 : 0));
+  const cls = G.party.map(m => m.cls); const pool = Object.values(EQUIP).filter(e => e.tier === t && e.cls.some(c => cls.includes(c)));
+  const e = pool[Math.floor(Math.random() * pool.length)]; return e ? newGear(e.id) : null;
+}
+function shopTier() { return Math.min(4, 1 + Math.floor((G.done || []).length / 6)); }
+// ---------- telas do acampamento ----------
+function gearLabel(e) { return `<b>${esc(e.nome)}</b> <small>(${bonusText(e.b) || 'sem bônus'})</small>`; }
+function campMemberExtras(m, c) {
+  const box = h('div', 'prog');
+  const tal = talentsOf(m); if (tal.length) box.appendChild(h('div', 'mini', '✦ Talentos: ' + tal.map(([, n, b]) => `<span title="${esc(bonusText(b))}">${esc(n)}</span>`).join(' · ')));
+  const gs = gearOf(m); box.appendChild(h('div', 'mini', '⚔ ' + (gs.length ? gs.map(e => esc(e.nome)).join(' · ') : 'Sem equipamentos — veja a aba Equipamento')));
+  if (m.pts > 0) {
+    box.appendChild(h('div', 'pts', `★ ${m.pts} ponto${m.pts > 1 ? 's' : ''} de atributo para distribuir`)); const row = h('div', 'ptrow');
+    STATS.forEach(s => { const b = btn(`+${s} <small>${m.st[s]}</small>`, () => { spendPoint(m, s); saveGame(); camp('grupo'); }, 'mini-btn'); if (m.st[s] >= 20) b.disabled = true; row.appendChild(b); });
+    row.appendChild(btn('Automático', () => { autoSpend(m); saveGame(); camp('grupo'); }, 'mini-btn ghost')); box.appendChild(row);
+  }
+  (c.querySelector('.minfo') || c).appendChild(box);
+}
+function campEquip(wrap, sel) {
+  G.gear = G.gear || []; wrap.appendChild(h('p', '', 'Toque num espaço para trocar o item. Cada personagem só usa o que combina com a sua classe.'));
+  G.party.forEach((m, mi) => { m.eq = m.eq || {}; const r = h('div', 'member'); r.appendChild(spriteCanvas(memberRecipe(m), 1)); const info = h('div', 'minfo', `<b>${esc(m.name)}</b> <small>${CLASSES[m.cls].nome} • Nv ${m.level}</small>`);
+    ['arma', 'armadura', 'acess'].forEach(slot => { const g = G.gear.find(x => x.uid === m.eq[slot]); const e = g && EQUIP[g.id];
+      info.appendChild(btn(`${SLOT_NOME[slot]}: ${e ? gearLabel(e) : '<i>vazio</i>'}`, () => camp('equip', { mi, slot }), 'slot-btn' + (sel && sel.mi === mi && sel.slot === slot ? ' on' : ''))); });
+    r.appendChild(info); wrap.appendChild(r);
+    if (sel && sel.mi === mi) { const list = h('div', 'gear-list'); const cur = m.eq[sel.slot];
+      const usedBy = uid => G.party.find(p => p.eq && Object.values(p.eq).includes(uid));
+      const opts = G.gear.filter(g => EQUIP[g.id] && EQUIP[g.id].slot === sel.slot && EQUIP[g.id].cls.includes(m.cls));
+      if (cur) list.appendChild(btn('Tirar o item', () => { delete m.eq[sel.slot]; saveGame(); camp('equip', sel); }, 'ghost'));
+      if (!opts.length) list.appendChild(h('p', 'mini', 'Nenhum item compatível no inventário. Compre na Loja ou encontre nos baús dos chefes.'));
+      opts.sort((a, b) => EQUIP[b.id].tier - EQUIP[a.id].tier).forEach(g => { const e = EQUIP[g.id], who = usedBy(g.uid); if (g.uid === cur) return;
+        list.appendChild(btn(`${gearLabel(e)}${who ? ` <small>— com ${esc(who.name)}</small>` : ''}`, () => { if (who) { for (const k in who.eq) if (who.eq[k] === g.uid) delete who.eq[k]; } m.eq[sel.slot] = g.uid; sfx('select'); saveGame(); camp('equip', sel); })); });
+      wrap.appendChild(list); }
+  });
+}
+function shopGear(wrap) {
+  const t = shopTier(); wrap.appendChild(h('h3', '', `Ferreiro e joalheiro <small>(itens até o nível ${t} de 4 — melhora conforme a campanha avança)</small>`));
+  const cls = G.party.map(m => m.cls);
+  Object.values(EQUIP).filter(e => e.tier <= t && e.tier >= Math.max(1, t - 1) && e.cls.some(c => cls.includes(c))).sort((a, b) => a.slot.localeCompare(b.slot) || a.tier - b.tier).forEach(e => {
+    const r = h('div', 'shop'); const owned = (G.gear || []).filter(g => g.id === e.id).length; const quem = G.party.filter(m => e.cls.includes(m.cls)).map(m => m.name).join(', ');
+    r.appendChild(h('div', '', `${gearLabel(e)} <small>• ${SLOT_NOME[e.slot]} • para: ${esc(quem)}${owned ? ` • você tem ${owned}` : ''}</small>`));
+    const b = btn(`${e.preco} po`, () => { if (G.gold < e.preco) { toast('Ouro insuficiente'); return; } G.gold -= e.preco; newGear(e.id); sfx('coin'); toast(`${e.nome} comprado! Equipe na aba Equipamento.`); saveGame(); camp('loja'); }, 'ok'); if (G.gold < e.preco) b.disabled = true; r.appendChild(b); wrap.appendChild(r); });
 }
 
 // ================= INTERFACE =================
@@ -2735,8 +2934,8 @@ async function itemMenu(u, X) {
 }
 function bar(v, m, cls) { return `<div class="bar ${cls}"><i style="width:${Math.max(0, v) / m * 100}%"></i><span>${Math.max(0, v)}/${m}</span></div>`; }
 function unitCardHTML(u) {
-  const sub = u.team === 'A' ? `${RACES[u.race].nome} ${CLASSES[u.cls].nome} • Nv ${u.level}${u.insp ? ' • ✦+' + u.insp : ''}${u.acT ? ' • 🛡+2' : ''}` : (u.boss ? 'Chefe' : 'Monstro') + (u.undead ? ' • morto-vivo' : '');
-  return `<img src="${portrait(u.spr, 48)}"><div class="cinfo"><b>${esc(u.name)}</b><small>${sub}</small>${bar(u.hp, u.maxhp, 'hp')}${u.maxmp ? bar(u.mp, u.maxmp, 'mp') : ''}<small>CA ${u.ac} • Mov ${u.move}${u.stopped ? ' • ⏸ congelado' : ''}${u.ko ? ' • caído' : ''}</small></div>`;
+  const sub = u.team === 'A' ? `${RACES[u.race].nome} ${CLASSES[u.cls].nome} • Nv ${u.level}${u.insp ? ' • ✦+' + u.insp : ''}${u.acT ? ' • 🛡+2' : ''}` : (u.boss ? 'Chefe' : 'Monstro') + (u.undead ? ' • morto-vivo' : ''); const fu = furyN(u), cf = u.conf || 0; const st2 = (fu ? ` • <span style="color:#ff7050">🔥 Fúria +${Math.min(6, fu * 2)} dano, +${Math.min(2, fu)} mov</span>` : '') + (cf ? ` • <span style="color:#d8a020">★ Confiança ${cf}</span>` : '');
+  return `<img src="${portrait(u.spr, 48)}"><div class="cinfo"><b>${esc(u.name)}</b><small>${sub}</small>${bar(u.hp, u.maxhp, 'hp')}${u.maxmp ? bar(u.mp, u.maxmp, 'mp') : ''}<small>CA ${u.ac} • Mov ${u.move}${u.stopped ? ' • ⏸ congelado' : ''}${u.ko ? ' • caído' : ''}${st2}</small></div>`;
 }
 function showUnitCard(u) { const c = $('#card'); c.innerHTML = unitCardHTML(u); c.className = 'card win ' + (u.team === 'A' ? 'ally' : 'foe'); }
 let inspT = 0;
@@ -2800,7 +2999,7 @@ function toast(t) { const e = $('#toast'); e.textContent = t; e.className = 'win
 const SAVE_KEY = 'cronicas_relogio_v1';
 function saveGame() { G.ver = 2; try { localStorage.setItem(SAVE_KEY, JSON.stringify(G)); toast('Jogo salvo ✔'); } catch (e) { toast('Não foi possível salvar neste navegador'); } saveTableDB(); }
 function loadGame() { try { const s = localStorage.getItem(SAVE_KEY); if (!s) return false; Object.assign(G, JSON.parse(s)); migrateSave(); return true; } catch (e) { return false; } }
-function migrateSave() { G.fallen = G.fallen || []; if (G.ver === 2) return; const map = [0, 1, 3, 16, 19]; G.done = (G.done || []).map(i => map[i]).filter(i => i != null); G.items.elixir = G.items.elixir || 0; G.ver = 2; }
+function migrateSave() { G.fallen = G.fallen || []; G.gear = G.gear || []; (G.party || []).forEach(m => { m.eq = m.eq || {}; m.pts = m.pts || 0; }); if (G.ver === 2) return; const map = [0, 1, 3, 16, 19]; G.done = (G.done || []).map(i => map[i]).filter(i => i != null); G.items.elixir = G.items.elixir || 0; G.ver = 2; }
 function hasSave() { try { return !!localStorage.getItem(SAVE_KEY); } catch (e) { return false; } }
 
 // ================= CONTROLE / TECLADO / CONTROLE REMOTO DA TV =================
@@ -3085,7 +3284,7 @@ function wrapPresentation() {
 const U_STATIC = ['key', 'name', 'team', 'rec', 'spr', 'maxhp', 'maxmp', 'ac', 'move', 'jump', 'fly', 'abil', 'range', 'cls', 'race', 'level', 'st', 'prof', 'atkStat', 'dmg', 'boss', 'undead', 'aura', 'scale', 'ghost', 'hit', 'initMod', 'owner', 'pad'];
 function unitStatic(u) { const o = { id: u.id }; U_STATIC.forEach(k => { if (u[k] !== undefined) o[k] = u[k]; }); if (u.member) { o.owner = u.member.owner || null; o.pad = u.member.pad; } if (u.def) o.def = { fx: u.def.fx, dex: u.def.dex, healer: u.def.healer }; return o; }
 const r2 = v => Math.round((v || 0) * 100) / 100;
-function unitDyn(u) { return [u.id, u.x, u.y, r2(u.px), r2(u.py), r2(u.ph), r2(u.hop), u.fx, u.fy, u.hp, u.mp || 0, r2(u.alpha), u.visible ? 1 : 0, u.dead ? 1 : 0, u.ko ? 1 : 0, u.anim || 0, u.anim ? V.t - u.af : 0, u.aspd || 4, u.moving ? 1 : 0, u.flash || 0, u.stopped ? 1 : 0, u.acT || 0, u.insp || 0, r2(u.ox), r2(u.oy), u.tx ?? -1, u.ty ?? -1, JSON.stringify(u.used || {})]; }
+function unitDyn(u) { return [u.id, u.x, u.y, r2(u.px), r2(u.py), r2(u.ph), r2(u.hop), u.fx, u.fy, u.hp, u.mp || 0, r2(u.alpha), u.visible ? 1 : 0, u.dead ? 1 : 0, u.ko ? 1 : 0, u.anim || 0, u.anim ? V.t - u.af : 0, u.aspd || 4, u.moving ? 1 : 0, u.flash || 0, u.stopped ? 1 : 0, u.acT || 0, u.insp || 0, r2(u.ox), r2(u.oy), u.tx ?? -1, u.ty ?? -1, JSON.stringify(u.used || {}), u.conf || 0, u.ac, u.move, u.aura || 0, u.maxhp, u.maxmp || 0]; }
 function hostTick() {
   if (!isHost() || !NET.tab) return; const now = performance.now();
   if (now - NET.lastSceneEmit > 2500 && NET.sceneDesc) { NET.lastSceneEmit = now; emitT('scene', NET.sceneDesc); }
@@ -3119,7 +3318,7 @@ function guestState(d) {
   if (!S || !S.units) return; const byId = UNIT_BY_ID();
   d.u.forEach(a => { const u = byId.get(a[0]); if (!u) return; [, u.x, u.y, u.px, u.py, u.ph, u.hop, u.fx, u.fy, u.hp, u.mp] = a; u.alpha = a[11]; u.visible = !!a[12]; u.dead = !!a[13]; u.ko = !!a[14];
     const an = a[15] || null; if (an && (u.anim !== an || Math.abs((V.t - u.af) - a[16]) > 8)) { u.anim = an; u.af = V.t - a[16]; u.aspd = a[17]; } if (!an) u.anim = null;
-    u.moving = !!a[18]; if (a[19] > u.flash) u.flash = a[19]; u.stopped = !!a[20]; u.acT = a[21]; u.insp = a[22]; u.ox = a[23]; u.oy = a[24]; u.tx = a[25] < 0 ? undefined : a[25]; u.ty = a[26] < 0 ? undefined : a[26]; try { u.used = JSON.parse(a[27]); } catch (e) {} });
+    u.moving = !!a[18]; if (a[19] > u.flash) u.flash = a[19]; u.stopped = !!a[20]; u.acT = a[21]; u.insp = a[22]; u.ox = a[23]; u.oy = a[24]; u.tx = a[25] < 0 ? undefined : a[25]; u.ty = a[26] < 0 ? undefined : a[26]; try { u.used = JSON.parse(a[27]); } catch (e) {} if (a.length > 28) { u.conf = a[28]; u.ac = a[29]; u.move = a[30]; u.aura = a[31] || undefined; u.maxhp = a[32]; u.maxmp = a[33]; } });
   S.units = S.units.filter(u => byId.has(u.id) && d.u.some(a => a[0] === u.id));
   const wasOn = B.on; B.on = !!d.b.on; B.round = d.b.r; B.active = d.b.a != null ? byId.get(d.b.a) : null; B.order = (d.b.o || []).map(id => byId.get(id)).filter(Boolean); B.ai = !!d.b.ai;
   if (B.on) { hud(true); updateOrder(); if (B.active && !NET.myTurn) { showUnitCard(B.active); const own = B.active.member && B.active.member.owner; setActions(B.active.team === 'E' ? `Turno de ${B.active.name}…` : own === myId() ? 'Sua vez!' : `Vez de ${B.active.name}…`, []); } if (B.active && !NET.manualCam) V.focus = B.active; }
@@ -3323,7 +3522,7 @@ function sceneFor(ch, mode) {
 function npcUnit(k) { const sp = SPEAKERS[k]; const rec = speakerRec(k); return baseUnit({ key: k, name: sp.name, team: 'N', k: animKeys(sp.spr), spr: rec || sp.spr, rec, fx: -1, fy: 0 }); }
 function joinCompanion(k) {
   const npc = S.units.find(u => u.key === k && u.team === 'N');
-  if (!G.party.some(m => m.key === k)) { const c = COMPANIONS[k]; const m = newMember(k, c.name, c.race, c.cls, c.gender, c.st); const target = avgLevel(); while (m.level < target) levelUp(m); m.xp = XP_LV[m.level]; G.party.push(m); }
+  if (!G.party.some(m => m.key === k)) { const c = COMPANIONS[k]; const m = newMember(k, c.name, c.race, c.cls, c.gender, c.st); const target = avgLevel(); while (m.level < target) levelUp(m); m.xp = XP_LV[m.level]; autoSpend(m); m.eq = {}; G.party.push(m); }
   const m = G.party.find(p => p.key === k); if (S.units.some(u => u.member === m)) return; const u = makeHeroUnit(m); const pos = npc || nearestFree(S.map.pc[0], S.map.pc[1]); place(u, pos); u.fx = -1;
   if (npc) S.units.splice(S.units.indexOf(npc), 1); S.units.push(u); if (isHost()) emitT('unit', unitStatic(u));
   const [sx, sy] = unitScreen(u); emit(sx, sy - 10, 30, { c: '#80c0ff', sp: 1.2, life: 40, s: 2 }); sfx('level'); toast(`${m.name} entrou para o grupo!`);
@@ -3362,6 +3561,7 @@ async function runScript(cmds) {
 async function effect(k) {
   if (k === 'removeEnemy') { const e = S.units.filter(u => u.team === 'E' && !u.boss && !u.dead && !u.removed).pop(); if (e) { e.removed = true; e.dead = true; if (e.visible) { const [sx, sy] = unitScreen(e); emit(sx, sy - 8, 20, { c: '#fff', sp: 1, life: 30, s: 2 }); for (let i = 15; i >= 0; i--) { e.alpha = i / 15; await nextFrame(); } } e.visible = false; toast('Um inimigo a menos!'); } }
   if (k === 'init') PRE.init = 3;
+  if (k === 'fenixGift') { G.items.fenix = (G.items.fenix || 0) + G.party.length; toast(`+${G.party.length} Penas da Fênix`); sfx('coin'); }
   if (k === 'potions') { G.items.pocao += 2; toast('+2 Poções de Cura'); sfx('coin'); }
   if (k === 'chest') { G.items.pocao++; G.items.eter++; toast('+1 Poção, +1 Éter'); sfx('coin'); }
   if (k === 'gold') { G.gold += 150; toast('+150 peças de ouro'); sfx('coin'); }
@@ -3412,13 +3612,14 @@ async function battleLoop(i, train) {
   saveGame(); worldMap();
 }
 async function results(i, train, xp, dead = []) {
+  const loot = rollLoot(i, train); const lootHTML = loot ? `<div class="res-row loot"><div>🎁 <b>Tesouro:</b> ${gearLabel(EQUIP[loot.id])} — equipe no acampamento.</div></div>` : '';
   const C = CHAPTERS[i]; const catchUp = 1 + .5 * Math.max(0, C.lv - avgLevel()); const each = Math.max(10, Math.floor(xp * catchUp / Math.max(1, Math.min(G.party.length, 5))));
   const gold = train ? 20 + Math.floor(C.gold * .3) : C.gold + 20; G.gold += gold;
   const lines = []; netMenu('Vitória! O grupo recebe experiência e ouro.');
   await prepSprites(G.party.map(memberRecipe)); G.party.forEach(m => { m.xp += each; const lv = []; while (m.level < MAXLV && m.xp >= XP_LV[m.level + 1]) lv.push(...levelUp(m)); lines.push(`<div class="res-row"><img src="${portrait(memberRecipe(m), 40)}"><div><b>${esc(m.name)}</b> +${each} XP ${lv.length ? `<span class="lv">NÍVEL ${m.level}!</span><small>${lv.join(' • ')}</small>` : `<small>Nv ${m.level} • ${m.xp}/${XP_LV[m.level + 1]} XP</small>`}</div></div>`); });
   if (lines.some(l => l.includes('NÍVEL'))) sfx('level');
   if (isHost()) netMenu('Vitória! ' + G.party.map(m => `${m.name} Nv ${m.level}`).join(' • '));
-  return new Promise(res => { const s = screen(`<h2 class="gold">Vitória!</h2><p>${C.nome}${train ? ' (treino)' : ''}</p>${dead.map(m => `<div class="res-row fallen"><img src="${portrait(memberRecipe(m), 40)}"><div><b>⚰ ${esc(m.name)}</b> caiu em batalha e deixa o grupo para sempre.</div></div>`).join('')}${lines.join('')}<p class="gold">+${gold} peças de ouro</p>`, 'panel-sc'); s.appendChild(btn('Continuar ▶', () => { hideScreen(); if (isHost() && S.units.length) netScene(i, 'outro'); res(); }, 'ok big')); });
+  return new Promise(res => { const s = screen(`<h2 class="gold">Vitória!</h2><p>${C.nome}${train ? ' (treino)' : ''}</p>${dead.map(m => `<div class="res-row fallen"><img src="${portrait(memberRecipe(m), 40)}"><div><b>⚰ ${esc(m.name)}</b> caiu em batalha e deixa o grupo para sempre.</div></div>`).join('')}${lines.join('')}<p class="gold">+${gold} peças de ouro</p>${lootHTML}${G.party.some(m => m.pts > 0) ? '<p class="gold">★ Há pontos de atributo para distribuir no acampamento.</p>' : ''}`, 'panel-sc'); s.appendChild(btn('Continuar ▶', () => { hideScreen(); if (isHost() && S.units.length) netScene(i, 'outro'); res(); }, 'ok big')); });
 }
 function defeat(i, train) {
   netMenu('Derrota… o líder vai decidir se tentamos de novo.');
@@ -3455,7 +3656,8 @@ function howTo() {
   <li><b>Ataques</b>: d20 + bônus ≥ CA do alvo acerta. 20 natural = <b>crítico</b> (dados dobrados).</li>
   <li><b>Posição importa</b>: pelas costas +2, pelo flanco +1, de terreno mais alto +1/+2.</li>
   <li><b>Magias de área</b> atingem aliados também — veja o aviso antes de confirmar.</li>
-  <li><b>A morte é para sempre</b>: quem terminar a batalha caído, sem ser revivido (Pena de Fênix ou cura), deixa o grupo de vez — e a história muda sem ele. Se o <b>seu herói</b> cair, é <b>fim de jogo</b> e a aventura recomeça do zero.</li>
+  <li><b>Fúria</b>: quando um companheiro cai, os outros causam mais dano e andam mais até o fim da batalha (ou até ele ser levantado). <b>Confiança</b>: quem derruba um inimigo ganha +1 no acerto, no dano e na CA (até 3).</li>
+  <li><b>A morte é para sempre</b>: quem terminar a batalha caído, sem ser levantado com uma <b>Pena da Fênix</b> (nenhuma cura revive), deixa o grupo de vez — e a história muda sem ele. Se o <b>seu herói</b> cair, é <b>fim de jogo</b> e a aventura recomeça do zero.</li>
   <li><b>Técnica Dupla</b>: com um aliado adjacente, combinem o dano num golpe que nunca erra.</li>
   <li>Novas habilidades nos níveis 3, 6 e 9. Nível máximo: 12.</li>
   <li>A saga tem <b>21 capítulos em 7 eras</b>, mais <b>5 missões secundárias</b> (★) que abrem no mapa.</li>
@@ -3489,7 +3691,7 @@ function createScreen(mode) {
       m.name = (st.name || 'Herói').replace(/[<>]/g, '').trim().slice(0, 14) || 'Herói';
       if (mode === 'guest') return guestSendHero(m);
       if (mode === 'add') { m.key = 'p_' + Date.now().toString(36); m.pad = null; const target = avgLevel(); while (m.level < target) levelUp(m); m.xp = XP_LV[m.level]; G.party.splice(1, 0, m); saveGame(); return camp('jogadores'); }
-      Object.assign(G, { ver: 2, party: [], gold: 50, items: { pocao: 2, eter: 1, fenix: 0, elixir: 0 }, chapter: 0, done: [], fallen: [] });
+      Object.assign(G, { ver: 2, party: [], gold: 50, items: { pocao: 2, eter: 1, fenix: 0, elixir: 0 }, chapter: 0, done: [], fallen: [], gear: [] });
       G.party.push(m); const b = COMPANIONS.borin; G.party.push(newMember('borin', b.name, b.race, b.cls, b.gender, b.st));
       saveGame(); if (mode === 'host') return hostLobby(); playChapter(0, false);
     }, 'ok big'));
@@ -3526,10 +3728,10 @@ function worldMap(eraId) {
   if (isHost()) { const r2 = h('div', 'hint'); r2.textContent = `Mesa ${NET.code} • ${G.party.filter(m => m.owner && m.owner !== myId()).length} amigo(s) no grupo. Novos jogadores podem entrar com o código agora.`; wrap.appendChild(r2); addPending(); }
   screen(wrap, 'panel-sc wide');
 }
-function camp(tab = 'grupo') {
+function camp(tab = 'grupo', sel) {
   if (isGuest()) return; netMenu('O grupo está acampando.');
   const wrap = h('div', 'camp'); wrap.innerHTML = `<h2>⛺ Acampamento</h2>`;
-  const tabs = h('div', 'seg'); [['grupo', 'Grupo'], ['jogadores', 'Jogadores'], ['loja', 'Loja']].forEach(([k, l]) => tabs.appendChild(btn(l, () => camp(k), tab === k ? 'on' : ''))); wrap.appendChild(tabs);
+  const tabs = h('div', 'seg'); [['grupo', 'Grupo'], ['equip', 'Equipamento'], ['jogadores', 'Jogadores'], ['loja', 'Loja']].forEach(([k, l]) => tabs.appendChild(btn(l, () => camp(k), tab === k ? 'on' : ''))); wrap.appendChild(tabs);
   if (tab === 'grupo') G.party.forEach(m => {
     const u = makeHeroUnit(m); const c = h('div', 'member');
     c.appendChild(spriteCanvas(memberRecipe(m), 1.5));
@@ -3538,10 +3740,11 @@ function camp(tab = 'grupo') {
       <div class="mini">PV ${m.hpMax} • PM ${m.mpMax} • CA ${u.ac} • Mov ${u.move}</div>
       <div class="mini">${STATS.map(s => `${s} ${m.st[s]}(${sgn(mod(m.st[s]))})`).join(' · ')}</div>
       <div class="abl">${u.abil.map(a => `<span>${AB[a].nome}</span>`).join('')}</div>`));
-    wrap.appendChild(c);
+    campMemberExtras(m, c); wrap.appendChild(c);
   });
+  if (tab === 'equip') campEquip(wrap, sel);
   if (tab === 'grupo' && (G.fallen || []).length) wrap.appendChild(h('div', '', memorialHTML()));
-  if (tab === 'grupo') {}
+  if (tab === 'grupo' || tab === 'equip') {}
   else if (tab === 'jogadores') {
     wrap.appendChild(h('p', '', 'Jogar no sofá: adicione heróis para os amigos e escolha qual controle comanda cada um. "Qualquer" = todos os controles, o teclado e o toque.'));
     G.party.forEach((m, idx) => { const r = h('div', 'member'); r.appendChild(spriteCanvas(memberRecipe(m), 1)); const info = h('div', 'minfo'); const b = h('b'); b.textContent = m.name; info.appendChild(b); info.appendChild(h('small', '', `${RACES[m.race].nome} ${CLASSES[m.cls].nome} • Nv ${m.level}${m.owner && m.owner !== myId() ? ' • jogador online' : ''}`)); r.appendChild(info);
@@ -3550,7 +3753,7 @@ function camp(tab = 'grupo') {
       wrap.appendChild(r); });
     if (G.party.length < 8) wrap.appendChild(btn('➕ Adicionar herói (novo jogador)', () => createScreen('add'), 'ok'));
   }
-  else { wrap.appendChild(h('div', 'gold-line', `💰 ${G.gold} peças de ouro`)); SHOP.forEach(it => { const r = h('div', 'shop'); const f = frames(it.icon)[0]; const cv2 = mk(32, 32); const g = cv2.getContext('2d'); g.imageSmoothingEnabled = false; g.drawImage(f.c, 0, 0, 32, 32); r.appendChild(cv2); r.appendChild(h('div', '', `<b>${it.nome}</b> <small>×${G.items[it.id] || 0} • ${it.desc}</small>`)); const b = btn(`${it.preco} po`, () => { if (G.gold < it.preco) { toast('Ouro insuficiente'); return; } G.gold -= it.preco; G.items[it.id] = (G.items[it.id] || 0) + 1; sfx('coin'); camp('loja'); }, 'ok'); if (G.gold < it.preco) b.disabled = true; r.appendChild(b); wrap.appendChild(r); }); }
+  else { wrap.appendChild(h('div', 'gold-line', `💰 ${G.gold} peças de ouro`)); SHOP.forEach(it => { const r = h('div', 'shop'); const f = frames(it.icon)[0]; const cv2 = mk(32, 32); const g = cv2.getContext('2d'); g.imageSmoothingEnabled = false; g.drawImage(f.c, 0, 0, 32, 32); r.appendChild(cv2); r.appendChild(h('div', '', `<b>${it.nome}</b> <small>×${G.items[it.id] || 0} • ${it.desc}</small>`)); const b = btn(`${it.preco} po`, () => { if (G.gold < it.preco) { toast('Ouro insuficiente'); return; } G.gold -= it.preco; G.items[it.id] = (G.items[it.id] || 0) + 1; sfx('coin'); camp('loja'); }, 'ok'); if (G.gold < it.preco) b.disabled = true; r.appendChild(b); wrap.appendChild(r); }); shopGear(wrap); }
   wrap.appendChild(btn('← Voltar ao mapa', () => worldMap(), 'ghost'));
   screen(wrap, 'panel-sc');
 }

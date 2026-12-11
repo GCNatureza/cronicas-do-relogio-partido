@@ -25,7 +25,7 @@ function sceneFor(ch, mode) {
 function npcUnit(k) { const sp = SPEAKERS[k]; const rec = speakerRec(k); return baseUnit({ key: k, name: sp.name, team: 'N', k: animKeys(sp.spr), spr: rec || sp.spr, rec, fx: -1, fy: 0 }); }
 function joinCompanion(k) {
   const npc = S.units.find(u => u.key === k && u.team === 'N');
-  if (!G.party.some(m => m.key === k)) { const c = COMPANIONS[k]; const m = newMember(k, c.name, c.race, c.cls, c.gender, c.st); const target = avgLevel(); while (m.level < target) levelUp(m); m.xp = XP_LV[m.level]; G.party.push(m); }
+  if (!G.party.some(m => m.key === k)) { const c = COMPANIONS[k]; const m = newMember(k, c.name, c.race, c.cls, c.gender, c.st); const target = avgLevel(); while (m.level < target) levelUp(m); m.xp = XP_LV[m.level]; autoSpend(m); m.eq = {}; G.party.push(m); }
   const m = G.party.find(p => p.key === k); if (S.units.some(u => u.member === m)) return; const u = makeHeroUnit(m); const pos = npc || nearestFree(S.map.pc[0], S.map.pc[1]); place(u, pos); u.fx = -1;
   if (npc) S.units.splice(S.units.indexOf(npc), 1); S.units.push(u); if (isHost()) emitT('unit', unitStatic(u));
   const [sx, sy] = unitScreen(u); emit(sx, sy - 10, 30, { c: '#80c0ff', sp: 1.2, life: 40, s: 2 }); sfx('level'); toast(`${m.name} entrou para o grupo!`);
@@ -64,6 +64,7 @@ async function runScript(cmds) {
 async function effect(k) {
   if (k === 'removeEnemy') { const e = S.units.filter(u => u.team === 'E' && !u.boss && !u.dead && !u.removed).pop(); if (e) { e.removed = true; e.dead = true; if (e.visible) { const [sx, sy] = unitScreen(e); emit(sx, sy - 8, 20, { c: '#fff', sp: 1, life: 30, s: 2 }); for (let i = 15; i >= 0; i--) { e.alpha = i / 15; await nextFrame(); } } e.visible = false; toast('Um inimigo a menos!'); } }
   if (k === 'init') PRE.init = 3;
+  if (k === 'fenixGift') { G.items.fenix = (G.items.fenix || 0) + G.party.length; toast(`+${G.party.length} Penas da Fênix`); sfx('coin'); }
   if (k === 'potions') { G.items.pocao += 2; toast('+2 Poções de Cura'); sfx('coin'); }
   if (k === 'chest') { G.items.pocao++; G.items.eter++; toast('+1 Poção, +1 Éter'); sfx('coin'); }
   if (k === 'gold') { G.gold += 150; toast('+150 peças de ouro'); sfx('coin'); }
@@ -114,13 +115,14 @@ async function battleLoop(i, train) {
   saveGame(); worldMap();
 }
 async function results(i, train, xp, dead = []) {
+  const loot = rollLoot(i, train); const lootHTML = loot ? `<div class="res-row loot"><div>🎁 <b>Tesouro:</b> ${gearLabel(EQUIP[loot.id])} — equipe no acampamento.</div></div>` : '';
   const C = CHAPTERS[i]; const catchUp = 1 + .5 * Math.max(0, C.lv - avgLevel()); const each = Math.max(10, Math.floor(xp * catchUp / Math.max(1, Math.min(G.party.length, 5))));
   const gold = train ? 20 + Math.floor(C.gold * .3) : C.gold + 20; G.gold += gold;
   const lines = []; netMenu('Vitória! O grupo recebe experiência e ouro.');
   await prepSprites(G.party.map(memberRecipe)); G.party.forEach(m => { m.xp += each; const lv = []; while (m.level < MAXLV && m.xp >= XP_LV[m.level + 1]) lv.push(...levelUp(m)); lines.push(`<div class="res-row"><img src="${portrait(memberRecipe(m), 40)}"><div><b>${esc(m.name)}</b> +${each} XP ${lv.length ? `<span class="lv">NÍVEL ${m.level}!</span><small>${lv.join(' • ')}</small>` : `<small>Nv ${m.level} • ${m.xp}/${XP_LV[m.level + 1]} XP</small>`}</div></div>`); });
   if (lines.some(l => l.includes('NÍVEL'))) sfx('level');
   if (isHost()) netMenu('Vitória! ' + G.party.map(m => `${m.name} Nv ${m.level}`).join(' • '));
-  return new Promise(res => { const s = screen(`<h2 class="gold">Vitória!</h2><p>${C.nome}${train ? ' (treino)' : ''}</p>${dead.map(m => `<div class="res-row fallen"><img src="${portrait(memberRecipe(m), 40)}"><div><b>⚰ ${esc(m.name)}</b> caiu em batalha e deixa o grupo para sempre.</div></div>`).join('')}${lines.join('')}<p class="gold">+${gold} peças de ouro</p>`, 'panel-sc'); s.appendChild(btn('Continuar ▶', () => { hideScreen(); if (isHost() && S.units.length) netScene(i, 'outro'); res(); }, 'ok big')); });
+  return new Promise(res => { const s = screen(`<h2 class="gold">Vitória!</h2><p>${C.nome}${train ? ' (treino)' : ''}</p>${dead.map(m => `<div class="res-row fallen"><img src="${portrait(memberRecipe(m), 40)}"><div><b>⚰ ${esc(m.name)}</b> caiu em batalha e deixa o grupo para sempre.</div></div>`).join('')}${lines.join('')}<p class="gold">+${gold} peças de ouro</p>${lootHTML}${G.party.some(m => m.pts > 0) ? '<p class="gold">★ Há pontos de atributo para distribuir no acampamento.</p>' : ''}`, 'panel-sc'); s.appendChild(btn('Continuar ▶', () => { hideScreen(); if (isHost() && S.units.length) netScene(i, 'outro'); res(); }, 'ok big')); });
 }
 function defeat(i, train) {
   netMenu('Derrota… o líder vai decidir se tentamos de novo.');
@@ -157,7 +159,8 @@ function howTo() {
   <li><b>Ataques</b>: d20 + bônus ≥ CA do alvo acerta. 20 natural = <b>crítico</b> (dados dobrados).</li>
   <li><b>Posição importa</b>: pelas costas +2, pelo flanco +1, de terreno mais alto +1/+2.</li>
   <li><b>Magias de área</b> atingem aliados também — veja o aviso antes de confirmar.</li>
-  <li><b>A morte é para sempre</b>: quem terminar a batalha caído, sem ser revivido (Pena de Fênix ou cura), deixa o grupo de vez — e a história muda sem ele. Se o <b>seu herói</b> cair, é <b>fim de jogo</b> e a aventura recomeça do zero.</li>
+  <li><b>Fúria</b>: quando um companheiro cai, os outros causam mais dano e andam mais até o fim da batalha (ou até ele ser levantado). <b>Confiança</b>: quem derruba um inimigo ganha +1 no acerto, no dano e na CA (até 3).</li>
+  <li><b>A morte é para sempre</b>: quem terminar a batalha caído, sem ser levantado com uma <b>Pena da Fênix</b> (nenhuma cura revive), deixa o grupo de vez — e a história muda sem ele. Se o <b>seu herói</b> cair, é <b>fim de jogo</b> e a aventura recomeça do zero.</li>
   <li><b>Técnica Dupla</b>: com um aliado adjacente, combinem o dano num golpe que nunca erra.</li>
   <li>Novas habilidades nos níveis 3, 6 e 9. Nível máximo: 12.</li>
   <li>A saga tem <b>21 capítulos em 7 eras</b>, mais <b>5 missões secundárias</b> (★) que abrem no mapa.</li>
@@ -191,7 +194,7 @@ function createScreen(mode) {
       m.name = (st.name || 'Herói').replace(/[<>]/g, '').trim().slice(0, 14) || 'Herói';
       if (mode === 'guest') return guestSendHero(m);
       if (mode === 'add') { m.key = 'p_' + Date.now().toString(36); m.pad = null; const target = avgLevel(); while (m.level < target) levelUp(m); m.xp = XP_LV[m.level]; G.party.splice(1, 0, m); saveGame(); return camp('jogadores'); }
-      Object.assign(G, { ver: 2, party: [], gold: 50, items: { pocao: 2, eter: 1, fenix: 0, elixir: 0 }, chapter: 0, done: [], fallen: [] });
+      Object.assign(G, { ver: 2, party: [], gold: 50, items: { pocao: 2, eter: 1, fenix: 0, elixir: 0 }, chapter: 0, done: [], fallen: [], gear: [] });
       G.party.push(m); const b = COMPANIONS.borin; G.party.push(newMember('borin', b.name, b.race, b.cls, b.gender, b.st));
       saveGame(); if (mode === 'host') return hostLobby(); playChapter(0, false);
     }, 'ok big'));
@@ -228,10 +231,10 @@ function worldMap(eraId) {
   if (isHost()) { const r2 = h('div', 'hint'); r2.textContent = `Mesa ${NET.code} • ${G.party.filter(m => m.owner && m.owner !== myId()).length} amigo(s) no grupo. Novos jogadores podem entrar com o código agora.`; wrap.appendChild(r2); addPending(); }
   screen(wrap, 'panel-sc wide');
 }
-function camp(tab = 'grupo') {
+function camp(tab = 'grupo', sel) {
   if (isGuest()) return; netMenu('O grupo está acampando.');
   const wrap = h('div', 'camp'); wrap.innerHTML = `<h2>⛺ Acampamento</h2>`;
-  const tabs = h('div', 'seg'); [['grupo', 'Grupo'], ['jogadores', 'Jogadores'], ['loja', 'Loja']].forEach(([k, l]) => tabs.appendChild(btn(l, () => camp(k), tab === k ? 'on' : ''))); wrap.appendChild(tabs);
+  const tabs = h('div', 'seg'); [['grupo', 'Grupo'], ['equip', 'Equipamento'], ['jogadores', 'Jogadores'], ['loja', 'Loja']].forEach(([k, l]) => tabs.appendChild(btn(l, () => camp(k), tab === k ? 'on' : ''))); wrap.appendChild(tabs);
   if (tab === 'grupo') G.party.forEach(m => {
     const u = makeHeroUnit(m); const c = h('div', 'member');
     c.appendChild(spriteCanvas(memberRecipe(m), 1.5));
@@ -240,10 +243,11 @@ function camp(tab = 'grupo') {
       <div class="mini">PV ${m.hpMax} • PM ${m.mpMax} • CA ${u.ac} • Mov ${u.move}</div>
       <div class="mini">${STATS.map(s => `${s} ${m.st[s]}(${sgn(mod(m.st[s]))})`).join(' · ')}</div>
       <div class="abl">${u.abil.map(a => `<span>${AB[a].nome}</span>`).join('')}</div>`));
-    wrap.appendChild(c);
+    campMemberExtras(m, c); wrap.appendChild(c);
   });
+  if (tab === 'equip') campEquip(wrap, sel);
   if (tab === 'grupo' && (G.fallen || []).length) wrap.appendChild(h('div', '', memorialHTML()));
-  if (tab === 'grupo') {}
+  if (tab === 'grupo' || tab === 'equip') {}
   else if (tab === 'jogadores') {
     wrap.appendChild(h('p', '', 'Jogar no sofá: adicione heróis para os amigos e escolha qual controle comanda cada um. "Qualquer" = todos os controles, o teclado e o toque.'));
     G.party.forEach((m, idx) => { const r = h('div', 'member'); r.appendChild(spriteCanvas(memberRecipe(m), 1)); const info = h('div', 'minfo'); const b = h('b'); b.textContent = m.name; info.appendChild(b); info.appendChild(h('small', '', `${RACES[m.race].nome} ${CLASSES[m.cls].nome} • Nv ${m.level}${m.owner && m.owner !== myId() ? ' • jogador online' : ''}`)); r.appendChild(info);
@@ -252,7 +256,7 @@ function camp(tab = 'grupo') {
       wrap.appendChild(r); });
     if (G.party.length < 8) wrap.appendChild(btn('➕ Adicionar herói (novo jogador)', () => createScreen('add'), 'ok'));
   }
-  else { wrap.appendChild(h('div', 'gold-line', `💰 ${G.gold} peças de ouro`)); SHOP.forEach(it => { const r = h('div', 'shop'); const f = frames(it.icon)[0]; const cv2 = mk(32, 32); const g = cv2.getContext('2d'); g.imageSmoothingEnabled = false; g.drawImage(f.c, 0, 0, 32, 32); r.appendChild(cv2); r.appendChild(h('div', '', `<b>${it.nome}</b> <small>×${G.items[it.id] || 0} • ${it.desc}</small>`)); const b = btn(`${it.preco} po`, () => { if (G.gold < it.preco) { toast('Ouro insuficiente'); return; } G.gold -= it.preco; G.items[it.id] = (G.items[it.id] || 0) + 1; sfx('coin'); camp('loja'); }, 'ok'); if (G.gold < it.preco) b.disabled = true; r.appendChild(b); wrap.appendChild(r); }); }
+  else { wrap.appendChild(h('div', 'gold-line', `💰 ${G.gold} peças de ouro`)); SHOP.forEach(it => { const r = h('div', 'shop'); const f = frames(it.icon)[0]; const cv2 = mk(32, 32); const g = cv2.getContext('2d'); g.imageSmoothingEnabled = false; g.drawImage(f.c, 0, 0, 32, 32); r.appendChild(cv2); r.appendChild(h('div', '', `<b>${it.nome}</b> <small>×${G.items[it.id] || 0} • ${it.desc}</small>`)); const b = btn(`${it.preco} po`, () => { if (G.gold < it.preco) { toast('Ouro insuficiente'); return; } G.gold -= it.preco; G.items[it.id] = (G.items[it.id] || 0) + 1; sfx('coin'); camp('loja'); }, 'ok'); if (G.gold < it.preco) b.disabled = true; r.appendChild(b); wrap.appendChild(r); }); shopGear(wrap); }
   wrap.appendChild(btn('← Voltar ao mapa', () => worldMap(), 'ghost'));
   screen(wrap, 'panel-sc');
 }

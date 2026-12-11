@@ -36,6 +36,7 @@ const CHAPTERS = [
       ['s', 'borin', '{N}! Finalmente! Achei que você ia perder o badalar do sino de novo. Ha!'],
       ['s', 'eldrin', 'Calma, Borin. Meu aprendiz sempre chega quando precisa chegar.'],
       ['s', 'eldrin', '{N}, preste atenção. Quando o sino tocar, sinta o fluxo do tempo. Você tem o dom — mais do que imagina.'],
+      ['s', 'eldrin', 'E antes do sino, um presente. Uma Pena da Fênix para cada um de vocês. Só ela traz alguém de volta do limiar da morte — nenhuma magia de cura consegue isso.'], ['eff', 'fenixGift'], ['s', 'borin', 'Uma pena… E eu achando que ia ganhar uma caneca nova.'],
       ['fx', 'bell'], ['music', null],
       ['n', 'O sino toca… e o mundo PARA. As folhas congelam no ar. As chamas das lanternas ficam imóveis como vidro.'],
       ['s', 'eldrin', 'Não… não pode ser agora! Ele me encontrou!'],

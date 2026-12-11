@@ -47,8 +47,8 @@ async function itemMenu(u, X) {
 }
 function bar(v, m, cls) { return `<div class="bar ${cls}"><i style="width:${Math.max(0, v) / m * 100}%"></i><span>${Math.max(0, v)}/${m}</span></div>`; }
 function unitCardHTML(u) {
-  const sub = u.team === 'A' ? `${RACES[u.race].nome} ${CLASSES[u.cls].nome} • Nv ${u.level}${u.insp ? ' • ✦+' + u.insp : ''}${u.acT ? ' • 🛡+2' : ''}` : (u.boss ? 'Chefe' : 'Monstro') + (u.undead ? ' • morto-vivo' : '');
-  return `<img src="${portrait(u.spr, 48)}"><div class="cinfo"><b>${esc(u.name)}</b><small>${sub}</small>${bar(u.hp, u.maxhp, 'hp')}${u.maxmp ? bar(u.mp, u.maxmp, 'mp') : ''}<small>CA ${u.ac} • Mov ${u.move}${u.stopped ? ' • ⏸ congelado' : ''}${u.ko ? ' • caído' : ''}</small></div>`;
+  const sub = u.team === 'A' ? `${RACES[u.race].nome} ${CLASSES[u.cls].nome} • Nv ${u.level}${u.insp ? ' • ✦+' + u.insp : ''}${u.acT ? ' • 🛡+2' : ''}` : (u.boss ? 'Chefe' : 'Monstro') + (u.undead ? ' • morto-vivo' : ''); const fu = furyN(u), cf = u.conf || 0; const st2 = (fu ? ` • <span style="color:#ff7050">🔥 Fúria +${Math.min(6, fu * 2)} dano, +${Math.min(2, fu)} mov</span>` : '') + (cf ? ` • <span style="color:#d8a020">★ Confiança ${cf}</span>` : '');
+  return `<img src="${portrait(u.spr, 48)}"><div class="cinfo"><b>${esc(u.name)}</b><small>${sub}</small>${bar(u.hp, u.maxhp, 'hp')}${u.maxmp ? bar(u.mp, u.maxmp, 'mp') : ''}<small>CA ${u.ac} • Mov ${u.move}${u.stopped ? ' • ⏸ congelado' : ''}${u.ko ? ' • caído' : ''}${st2}</small></div>`;
 }
 function showUnitCard(u) { const c = $('#card'); c.innerHTML = unitCardHTML(u); c.className = 'card win ' + (u.team === 'A' ? 'ally' : 'foe'); }
 let inspT = 0;
@@ -112,5 +112,5 @@ function toast(t) { const e = $('#toast'); e.textContent = t; e.className = 'win
 const SAVE_KEY = 'cronicas_relogio_v1';
 function saveGame() { G.ver = 2; try { localStorage.setItem(SAVE_KEY, JSON.stringify(G)); toast('Jogo salvo ✔'); } catch (e) { toast('Não foi possível salvar neste navegador'); } saveTableDB(); }
 function loadGame() { try { const s = localStorage.getItem(SAVE_KEY); if (!s) return false; Object.assign(G, JSON.parse(s)); migrateSave(); return true; } catch (e) { return false; } }
-function migrateSave() { G.fallen = G.fallen || []; if (G.ver === 2) return; const map = [0, 1, 3, 16, 19]; G.done = (G.done || []).map(i => map[i]).filter(i => i != null); G.items.elixir = G.items.elixir || 0; G.ver = 2; }
+function migrateSave() { G.fallen = G.fallen || []; G.gear = G.gear || []; (G.party || []).forEach(m => { m.eq = m.eq || {}; m.pts = m.pts || 0; }); if (G.ver === 2) return; const map = [0, 1, 3, 16, 19]; G.done = (G.done || []).map(i => map[i]).filter(i => i != null); G.items.elixir = G.items.elixir || 0; G.ver = 2; }
 function hasSave() { try { return !!localStorage.getItem(SAVE_KEY); } catch (e) { return false; } }

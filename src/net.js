@@ -38,7 +38,7 @@ function wrapPresentation() {
 const U_STATIC = ['key', 'name', 'team', 'rec', 'spr', 'maxhp', 'maxmp', 'ac', 'move', 'jump', 'fly', 'abil', 'range', 'cls', 'race', 'level', 'st', 'prof', 'atkStat', 'dmg', 'boss', 'undead', 'aura', 'scale', 'ghost', 'hit', 'initMod', 'owner', 'pad'];
 function unitStatic(u) { const o = { id: u.id }; U_STATIC.forEach(k => { if (u[k] !== undefined) o[k] = u[k]; }); if (u.member) { o.owner = u.member.owner || null; o.pad = u.member.pad; } if (u.def) o.def = { fx: u.def.fx, dex: u.def.dex, healer: u.def.healer }; return o; }
 const r2 = v => Math.round((v || 0) * 100) / 100;
-function unitDyn(u) { return [u.id, u.x, u.y, r2(u.px), r2(u.py), r2(u.ph), r2(u.hop), u.fx, u.fy, u.hp, u.mp || 0, r2(u.alpha), u.visible ? 1 : 0, u.dead ? 1 : 0, u.ko ? 1 : 0, u.anim || 0, u.anim ? V.t - u.af : 0, u.aspd || 4, u.moving ? 1 : 0, u.flash || 0, u.stopped ? 1 : 0, u.acT || 0, u.insp || 0, r2(u.ox), r2(u.oy), u.tx ?? -1, u.ty ?? -1, JSON.stringify(u.used || {})]; }
+function unitDyn(u) { return [u.id, u.x, u.y, r2(u.px), r2(u.py), r2(u.ph), r2(u.hop), u.fx, u.fy, u.hp, u.mp || 0, r2(u.alpha), u.visible ? 1 : 0, u.dead ? 1 : 0, u.ko ? 1 : 0, u.anim || 0, u.anim ? V.t - u.af : 0, u.aspd || 4, u.moving ? 1 : 0, u.flash || 0, u.stopped ? 1 : 0, u.acT || 0, u.insp || 0, r2(u.ox), r2(u.oy), u.tx ?? -1, u.ty ?? -1, JSON.stringify(u.used || {}), u.conf || 0, u.ac, u.move, u.aura || 0, u.maxhp, u.maxmp || 0]; }
 function hostTick() {
   if (!isHost() || !NET.tab) return; const now = performance.now();
   if (now - NET.lastSceneEmit > 2500 && NET.sceneDesc) { NET.lastSceneEmit = now; emitT('scene', NET.sceneDesc); }
@@ -72,7 +72,7 @@ function guestState(d) {
   if (!S || !S.units) return; const byId = UNIT_BY_ID();
   d.u.forEach(a => { const u = byId.get(a[0]); if (!u) return; [, u.x, u.y, u.px, u.py, u.ph, u.hop, u.fx, u.fy, u.hp, u.mp] = a; u.alpha = a[11]; u.visible = !!a[12]; u.dead = !!a[13]; u.ko = !!a[14];
     const an = a[15] || null; if (an && (u.anim !== an || Math.abs((V.t - u.af) - a[16]) > 8)) { u.anim = an; u.af = V.t - a[16]; u.aspd = a[17]; } if (!an) u.anim = null;
-    u.moving = !!a[18]; if (a[19] > u.flash) u.flash = a[19]; u.stopped = !!a[20]; u.acT = a[21]; u.insp = a[22]; u.ox = a[23]; u.oy = a[24]; u.tx = a[25] < 0 ? undefined : a[25]; u.ty = a[26] < 0 ? undefined : a[26]; try { u.used = JSON.parse(a[27]); } catch (e) {} });
+    u.moving = !!a[18]; if (a[19] > u.flash) u.flash = a[19]; u.stopped = !!a[20]; u.acT = a[21]; u.insp = a[22]; u.ox = a[23]; u.oy = a[24]; u.tx = a[25] < 0 ? undefined : a[25]; u.ty = a[26] < 0 ? undefined : a[26]; try { u.used = JSON.parse(a[27]); } catch (e) {} if (a.length > 28) { u.conf = a[28]; u.ac = a[29]; u.move = a[30]; u.aura = a[31] || undefined; u.maxhp = a[32]; u.maxmp = a[33]; } });
   S.units = S.units.filter(u => byId.has(u.id) && d.u.some(a => a[0] === u.id));
   const wasOn = B.on; B.on = !!d.b.on; B.round = d.b.r; B.active = d.b.a != null ? byId.get(d.b.a) : null; B.order = (d.b.o || []).map(id => byId.get(id)).filter(Boolean); B.ai = !!d.b.ai;
   if (B.on) { hud(true); updateOrder(); if (B.active && !NET.myTurn) { showUnitCard(B.active); const own = B.active.member && B.active.member.owner; setActions(B.active.team === 'E' ? `Turno de ${B.active.name}…` : own === myId() ? 'Sua vez!' : `Vez de ${B.active.name}…`, []); } if (B.active && !NET.manualCam) V.focus = B.active; }

@@ -163,6 +163,6 @@ const NAMES = ['Aren', 'Kaela', 'Thorin', 'Ysolde', 'Rurik', 'Selene', 'Bram', '
 const SHOP = [
   { id: 'pocao', nome: 'Poção de Cura', preco: 25, desc: 'Cura 2d4+4 PV', icon: 'flask_big_red' },
   { id: 'eter', nome: 'Éter Arcano', preco: 40, desc: 'Recupera 4 PM', icon: 'flask_big_blue' },
-  { id: 'fenix', nome: 'Pena da Fênix', preco: 80, desc: 'Levanta caído com metade dos PV', icon: 'flask_big_yellow' },
+  { id: 'fenix', nome: 'Pena da Fênix', preco: 120, desc: 'A ÚNICA forma de levantar um caído (volta com metade dos PV)', icon: 'flask_big_yellow' },
   { id: 'elixir', nome: 'Elixir Maior', preco: 150, desc: 'Cura 6d8+10 PV', icon: 'flask_big_green' },
 ];
