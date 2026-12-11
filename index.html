@@ -2909,7 +2909,7 @@ Object.assign(AB, {
   bencaodivina: { key: 'bencaodivina', nome: 'Bênção Divina', type: 'heal', spell: 1, mp: 2, range: 0, area: 3, heal: '6d8+M', fx: 'heal', desc: 'Cura todo o grupo por perto (não revive).' },
 });
 CLASSES.arauto = { ...CLASSES.paladino, nome: 'Arauto dos Deuses', hd: 12, mp: 12, mpLv: 3, move: 6, jump: 3, ac: () => 22, secret: 1,
-  desc: 'Mensageiro dos deuses. Atributos dez vezes maiores, dez vezes mais experiência e pontos a cada nível.',
+  desc: 'Mensageiro dos deuses. Atributos quatro vezes maiores, dez vezes mais experiência e pontos a cada nível.',
   abil: [['atacar', 1], ['lancadivina', 1], ['juizofinal', 1], ['bencaodivina', 1], ['julgamento', 4], ['tempdivina', 7], ['parartempo', 10]] };
 TALENTS.arauto = [[2, 'Sangue Divino', { hp: 30 }], [5, 'Presença Divina', { ac: 2 }], [8, 'Asas de Luz', { move: 2 }], [11, 'Avatar', { spell: 5, atk: 5 }]];
 const RACE_SPR = { semideus: 'aasimar' }, CLS_SPR = { arauto: 'paladino' };
@@ -2921,7 +2921,7 @@ function eggPair(st, which) {
   else { if (st.cls === 'arauto') st.race = 'semideus'; else if (st.race === 'semideus') st.race = 'humano'; }
 }
 function eggReset(st, mode) { if (!eggOn(mode, st.name) && (st.race === 'semideus' || st.cls === 'arauto')) { st.race = 'humano'; st.cls = 'guerreiro'; } }
-function eggStore(m) { m.key = 'alex'; m.name = 'Alex'; m.godly = 1; m.eq = {}; EGG_PENDING = m; sfx('holy'); toast('Os deuses ouviram o nome. Alex aguardará o momento certo… Agora crie o seu herói.'); }
+function eggStore(m) { m.key = 'alex'; m.name = 'Alex'; m.godly = 1; m.x4 = 1; m.eq = {}; EGG_PENDING = m; sfx('holy'); toast('Os deuses ouviram o nome. Alex aguardará o momento certo… Agora crie o seu herói.'); }
 // primeira luta: o jogador só assiste; o herói cai no segundo turno dele
 async function eggTurn(u) {
   if (!B.eggNote) { B.eggNote = 1; banner('Apenas assista…', 'A'); }
@@ -3132,7 +3132,7 @@ function toast(t) { const e = $('#toast'); e.textContent = t; e.className = 'win
 const SAVE_KEY = 'cronicas_relogio_v1';
 function saveGame() { G.ver = 2; try { localStorage.setItem(SAVE_KEY, JSON.stringify(G)); toast('Jogo salvo ✔'); } catch (e) { toast('Não foi possível salvar neste navegador'); } saveTableDB(); }
 function loadGame() { try { const s = localStorage.getItem(SAVE_KEY); if (!s) return false; Object.assign(G, JSON.parse(s)); migrateSave(); return true; } catch (e) { return false; } }
-function migrateSave() { G.diff = G.diff || 'dificil'; G.fallen = G.fallen || []; G.gear = G.gear || []; (G.party || []).forEach(m => { m.eq = m.eq || {}; m.pts = m.pts || 0; }); if (G.ver === 2) return; const map = [0, 1, 3, 16, 19]; G.done = (G.done || []).map(i => map[i]).filter(i => i != null); G.items.elixir = G.items.elixir || 0; G.ver = 2; }
+function migrateSave() { G.diff = G.diff || 'dificil'; G.fallen = G.fallen || []; G.gear = G.gear || []; (G.party || []).forEach(m => { m.eq = m.eq || {}; m.pts = m.pts || 0; if (m.godly && !m.x4) { m.x4 = 1; if (Math.max(...Object.values(m.st)) > 90) for (const s in m.st) m.st[s] = Math.round(m.st[s] * .4); } }); if (G.ver === 2) return; const map = [0, 1, 3, 16, 19]; G.done = (G.done || []).map(i => map[i]).filter(i => i != null); G.items.elixir = G.items.elixir || 0; G.ver = 2; }
 function hasSave() { try { return !!localStorage.getItem(SAVE_KEY); } catch (e) { return false; } }
 
 // ================= CONTROLE / TECLADO / CONTROLE REMOTO DA TV =================
@@ -3818,10 +3818,10 @@ function createScreen(mode) {
     const cg = h('div', 'cards'); for (const k in CLASSES) { if (CLASSES[k].secret && !eggOn(mode, st.name)) continue; const C = CLASSES[k]; const c = h('div', 'pick' + (st.cls === k ? ' on' : '')); c.appendChild(spriteCanvas(memberRecipe({ race: st.race, cls: k, gender: st.gender }), 1.5)); c.appendChild(h('div', '', `<b>${C.nome}</b><small>${C.desc}<br>d${C.hd} PV • ${C.abil.filter(a => a[1] <= 3).map(a => AB[a[0]].nome).join(', ')}</small>`)); c.onclick = () => { auInit(); sfx('select'); st.cls = k; eggPair(st, 'cls'); assign(); draw(); }; cg.appendChild(c); } wrap.appendChild(cg);
     wrap.appendChild(h('h3', '', 'Atributos <small>(4d6, descarta o menor — toque em dois para trocar)</small>'));
     const ag = h('div', 'stats'); const rb = RACES[st.race].bonus;
-    STATS.forEach(s => { const tot = st.base[s] + (rb[s] || 0); const c = h('div', 'stat' + (st.swap === s ? ' on' : ''), `<small>${s}</small><b>${tot * (st.cls === 'arauto' ? 10 : 1)}</b><i>${sgn(mod(tot))}</i>${rb[s] ? `<em>+${rb[s]} raça</em>` : ''}`); c.onclick = () => { sfx('blip'); if (!st.swap) st.swap = s; else { const t = st.base[s]; st.base[s] = st.base[st.swap]; st.base[st.swap] = t; st.swap = null; } draw(); }; ag.appendChild(c); });
+    STATS.forEach(s => { const tot = st.base[s] + (rb[s] || 0); const c = h('div', 'stat' + (st.swap === s ? ' on' : ''), `<small>${s}</small><b>${tot * (st.cls === 'arauto' ? 4 : 1)}</b><i>${sgn(mod(tot))}</i>${rb[s] ? `<em>+${rb[s]} raça</em>` : ''}`); c.onclick = () => { sfx('blip'); if (!st.swap) st.swap = s; else { const t = st.base[s]; st.base[s] = st.base[st.swap]; st.base[st.swap] = t; st.swap = null; } draw(); }; ag.appendChild(c); });
     wrap.appendChild(ag);
     wrap.appendChild(btn('🎲 Rolar de novo', () => { sfx('dice'); st.rolls = rollStats(); assign(); draw(); }, ''));
-    const fin = {}; STATS.forEach(s => fin[s] = (st.base[s] + (rb[s] || 0)) * (st.cls === 'arauto' ? 10 : 1)); const m = newMember('hero', st.name || 'Herói', st.race, st.cls, st.gender, fin); const tmp = makeHeroUnit(m);
+    const fin = {}; STATS.forEach(s => fin[s] = (st.base[s] + (rb[s] || 0)) * (st.cls === 'arauto' ? 4 : 1)); const m = newMember('hero', st.name || 'Herói', st.race, st.cls, st.gender, fin); const tmp = makeHeroUnit(m);
     wrap.appendChild(h('div', 'summary', `PV <b>${m.hpMax}</b> • PM <b>${m.mpMax}</b> • CA <b>${tmp.ac}</b> • Deslocamento <b>${tmp.move}</b>`));
     if (!mode || mode === 'host') { st.diff = st.diff || 'medio'; wrap.appendChild(h('h3', '', 'Dificuldade')); const dg = h('div', 'seg diff');
       DIFF_ORDER.forEach(k => dg.appendChild(btn(`${DIFF[k].nome}<small>${DIFF[k].desc}</small>`, () => { st.diff = k; sfx('select'); draw(); }, st.diff === k ? 'on' : ''))); wrap.appendChild(dg); }
