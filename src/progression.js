@@ -123,7 +123,7 @@ function tierFor(lv) { return lv <= 3 ? 1 : lv <= 6 ? 2 : lv <= 9 ? 3 : 4; }
 function newGear(id) { G.gear = G.gear || []; const g = { uid: 'g' + Date.now().toString(36) + Math.floor(Math.random() * 1e4), id }; G.gear.push(g); return g; }
 function rollLoot(ch, train) {
   if (train && Math.random() > .3) return null; const C = CHAPTERS[ch]; const t = Math.min(4, tierFor(C.lv) + (C.boss && Math.random() < .35 ? 1 : 0));
-  const cls = G.party.map(m => m.cls); const pool = Object.values(EQUIP).filter(e => e.tier === t && e.cls.some(c => cls.includes(c)));
+  const cls = G.party.map(m => m.cls); const pool = Object.values(EQUIP).filter(e => !e.unique && e.tier === t && e.cls.some(c => cls.includes(c)));
   const e = pool[Math.floor(Math.random() * pool.length)]; return e ? newGear(e.id) : null;
 }
 function shopTier() { return Math.min(4, 1 + Math.floor((G.done || []).length / 6)); }
@@ -159,7 +159,7 @@ function campEquip(wrap, sel) {
 function shopGear(wrap) {
   const t = shopTier(); wrap.appendChild(h('h3', '', `Ferreiro e joalheiro <small>(itens até o nível ${t} de 4 — melhora conforme a campanha avança)</small>`));
   const cls = G.party.map(m => m.cls);
-  Object.values(EQUIP).filter(e => e.tier <= t && e.tier >= Math.max(1, t - 1) && e.cls.some(c => cls.includes(c))).sort((a, b) => a.slot.localeCompare(b.slot) || a.tier - b.tier).forEach(e => {
+  Object.values(EQUIP).filter(e => !e.unique && e.tier <= t && e.tier >= Math.max(1, t - 1) && e.cls.some(c => cls.includes(c))).sort((a, b) => a.slot.localeCompare(b.slot) || a.tier - b.tier).forEach(e => {
     const r = h('div', 'shop'); const owned = (G.gear || []).filter(g => g.id === e.id).length; const quem = G.party.filter(m => e.cls.includes(m.cls)).map(m => m.name).join(', ');
     r.appendChild(h('div', '', `${gearLabel(e)} <small>• ${SLOT_NOME[e.slot]} • para: ${esc(quem)}${owned ? ` • você tem ${owned}` : ''}</small>`));
     const b = btn(`${e.preco} po`, () => { if (G.gold < e.preco) { toast('Ouro insuficiente'); return; } G.gold -= e.preco; newGear(e.id); sfx('coin'); toast(`${e.nome} comprado! Equipe na aba Equipamento.`); saveGame(); camp('loja'); }, 'ok'); if (G.gold < e.preco) b.disabled = true; r.appendChild(b); wrap.appendChild(r); });
