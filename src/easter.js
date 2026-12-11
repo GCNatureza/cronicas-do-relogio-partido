@@ -9,7 +9,7 @@ Object.assign(AB, {
   bencaodivina: { key: 'bencaodivina', nome: 'Bênção Divina', type: 'heal', spell: 1, mp: 2, range: 0, area: 3, heal: '6d8+M', fx: 'heal', desc: 'Cura todo o grupo por perto (não revive).' },
 });
 CLASSES.arauto = { ...CLASSES.paladino, nome: 'Arauto dos Deuses', hd: 12, mp: 12, mpLv: 3, move: 6, jump: 3, ac: () => 22, secret: 1,
-  desc: 'Mensageiro dos deuses. Atributos quatro vezes maiores, dez vezes mais experiência e pontos a cada nível.',
+  desc: 'Mensageiro dos deuses. Atributos, experiência e pontos de atributo quatro vezes maiores.',
   abil: [['atacar', 1], ['lancadivina', 1], ['juizofinal', 1], ['bencaodivina', 1], ['julgamento', 4], ['tempdivina', 7], ['parartempo', 10]] };
 TALENTS.arauto = [[2, 'Sangue Divino', { hp: 30 }], [5, 'Presença Divina', { ac: 2 }], [8, 'Asas de Luz', { move: 2 }], [11, 'Avatar', { spell: 5, atk: 5 }]];
 const RACE_SPR = { semideus: 'aasimar' }, CLS_SPR = { arauto: 'paladino' };
@@ -21,7 +21,15 @@ function eggPair(st, which) {
   else { if (st.cls === 'arauto') st.race = 'semideus'; else if (st.race === 'semideus') st.race = 'humano'; }
 }
 function eggReset(st, mode) { if (!eggOn(mode, st.name) && (st.race === 'semideus' || st.cls === 'arauto')) { st.race = 'humano'; st.cls = 'guerreiro'; } }
-function eggStore(m) { m.key = 'alex'; m.name = 'Alex'; m.godly = 1; m.x4 = 1; m.eq = {}; EGG_PENDING = m; sfx('holy'); toast('Os deuses ouviram o nome. Alex aguardará o momento certo… Agora crie o seu herói.'); }
+function eggStore(m) { m.key = 'alex'; m.name = 'Alex'; m.godly = 1; m.x4 = 1; m.eq = {}; EGG_PENDING = m; sfx('holy'); }
+// o herói do easter egg é sorteado: o jogador não escolhe nada
+function randomHero() {
+  const pick = a => a[Math.floor(Math.random() * a.length)];
+  const race = pick(Object.keys(RACES).filter(k => !RACES[k].secret)), cls = pick(Object.keys(CLASSES).filter(k => !CLASSES[k].secret)), gender = pick(['m', 'f']);
+  let name = pick(NAMES); while (normName(name) === 'alex') name = pick(NAMES);
+  const vals = rollStats().map(r => r.v).sort((a, b) => b - a), st = {}; CLASSES[cls].prio.forEach((s, i) => st[s] = vals[i] + (RACES[race].bonus[s] || 0));
+  const m = newMember('hero', name, race, cls, gender, st); m.eq = {}; toast(`O destino escolheu o herói: ${name}, ${RACES[race].nome} ${CLASSES[cls].nome}.`); return m;
+}
 // primeira luta: o jogador só assiste; o herói cai no segundo turno dele
 async function eggTurn(u) {
   if (!B.eggNote) { B.eggNote = 1; banner('Apenas assista…', 'A'); }
