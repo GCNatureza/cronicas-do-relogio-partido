@@ -611,8 +611,13 @@ const MON = {
   rei_goblin: { lv: 2, nome: 'Grande Mestre Bufão', spr: 'jester', hp: 60, ac: 14, hit: 6, dmg: '2d6+3', move: 5, jump: 3, xp: 500, dex: 3, boss: 1, aura: '#ff60c0', raise: 'jester' },
   halvara: { lv: 10, nome: 'Halvara, a Maga Louca', spr: 'rivalmage', hp: 240, ac: 16, hit: 10, dmg: '4d8', range: 5, move: 4, jump: 3, xp: 4000, dex: 3, boss: 1, fx: 'fire', warp: '5d8', dc: 17, raise: 'golem', aura: '#ff4080' },
 };
-const XP_LV = [0, 0, 150, 450, 1000, 1800, 2800, 4000, 5500, 7500, 10000, 13000, 16500, 20500, 25000, 30000, 36000, 43000, 51000, 60000, 70000, 9999999];
-const MAXLV = 20;
+const XP_LV = [0, 0, 150, 450, 1000, 1800, 2800, 4000, 5500, 7500, 10000, 13000, 16500, 20500, 25000, 30000, 36000, 43000, 51000, 60000, 70000];
+const MAXLV = 99;
+// do nível 21 ao 99: cada nível pede um pouco mais que o anterior
+for (let l = 21; l <= MAXLV; l++) XP_LV[l] = XP_LV[l - 1] + 10000 + (l - 20) * 1500;
+XP_LV[MAXLV + 1] = 1e12;
+// limite de atributo: 20 até o nível 20, depois +1 a cada 5 níveis
+const statCap = m => m.godly ? 9999 : 20 + Math.max(0, Math.floor((m.level - 20) / 5));
 const COMPANIONS = {
   borin: { name: 'Borin', race: 'anao', cls: 'clerigo', gender: 'm', st: { FOR: 14, DES: 10, CON: 16, INT: 9, SAB: 16, CAR: 12 } },
   lyra: { name: 'Lyra', race: 'elfo', cls: 'ladino', gender: 'f', st: { FOR: 10, DES: 17, CON: 13, INT: 12, SAB: 13, CAR: 11 } },
@@ -2941,7 +2946,7 @@ function makeHeroUnit(m) {
   const cl = CLASSES[m.cls]; const u = baseUnit({ key: m.key, name: m.name, team: 'A', member: m, cls: m.cls, race: m.race, level: m.level, st: m.st, k: animKeys(m.spr), spr: m.spr, weapon: cl.weapon });
   u.maxhp = m.hpMax; u.hp = m.hpMax; u.maxmp = m.mpMax; u.mp = u.maxmp; u.ac = cl.ac(u); u.move = cl.move + RACES[m.race].move; u.jump = cl.jump;
   u.rec = memberRecipe(m); u.spr = u.rec; u.weapon = null;
-  u.prof = m.level >= 17 ? 6 : m.level >= 13 ? 5 : m.level >= 9 ? 4 : m.level >= 5 ? 3 : 2; u.atkStat = cl.atk; u.dmg = cl.dmg; u.range = cl.range; u.initMod = mod(m.st.DES);
+  u.prof = m.level > 20 ? 6 + Math.floor((m.level - 20) / 10) : m.level >= 17 ? 6 : m.level >= 13 ? 5 : m.level >= 9 ? 4 : m.level >= 5 ? 3 : 2; u.atkStat = cl.atk; u.dmg = cl.dmg; u.range = cl.range; u.initMod = mod(m.st.DES);
   u.abil = ['atacar', ...cl.abil.filter(([, l]) => m.level >= l).map(a => a[0])]; const ra = RACES[m.race]; if (ra.ab) u.abil.push(ra.ab); if (ra.fly) { u.fly = 1; u.jump = 9; } u.abil.push('dupla');
   return u;
 }
@@ -3429,12 +3434,12 @@ levelUp = function (m) {
   return out;
 };
 function spendPoint(m, s) {
-  if (!m.pts || m.st[s] >= (m.godly ? 9999 : 20)) return; const before = { con: mod(m.st.CON), cast: CLASSES[m.cls].cast ? mod(m.st[CLASSES[m.cls].cast]) : 0 };
+  if (!m.pts || m.st[s] >= statCap(m)) return; const before = { con: mod(m.st.CON), cast: CLASSES[m.cls].cast ? mod(m.st[CLASSES[m.cls].cast]) : 0 };
   m.st[s]++; m.pts--;
   if (mod(m.st.CON) > before.con) m.hpMax += m.level; // CON maior: PV retroativos, como em D&D
   const cast = CLASSES[m.cls].cast; if (cast && mod(m.st[cast]) > before.cast) m.mpMax += 1;
 }
-function autoSpend(m) { const prio = CLASSES[m.cls].prio; const cap = m.godly ? 9999 : 20; let guard = 500; while (m.pts > 0 && guard--) { const s = prio.find(x => m.st[x] < cap && (x === prio[0] || m.st[prio[0]] >= cap || m.st[x] < m.st[prio[0]] - 3)) || prio.find(x => m.st[x] < cap); if (!s) break; spendPoint(m, s); } }
+function autoSpend(m) { const prio = CLASSES[m.cls].prio; const cap = statCap(m); let guard = 500; while (m.pts > 0 && guard--) { const s = prio.find(x => m.st[x] < cap && (x === prio[0] || m.st[prio[0]] >= cap || m.st[x] < m.st[prio[0]] - 3)) || prio.find(x => m.st[x] < cap); if (!s) break; spendPoint(m, s); } }
 // ---------- tesouros ----------
 function tierFor(lv) { return lv <= 3 ? 1 : lv <= 6 ? 2 : lv <= 9 ? 3 : 4; }
 function newGear(id) { G.gear = G.gear || []; const g = { uid: 'g' + Date.now().toString(36) + Math.floor(Math.random() * 1e4), id }; G.gear.push(g); return g; }
@@ -3452,7 +3457,7 @@ function campMemberExtras(m, c) {
   const gs = gearOf(m); box.appendChild(h('div', 'mini', '⚔ ' + (gs.length ? gs.map(e => esc(e.nome)).join(' · ') : 'Sem equipamentos — veja a aba Equipamento')));
   if (m.pts > 0) {
     box.appendChild(h('div', 'pts', `★ ${m.pts} ponto${m.pts > 1 ? 's' : ''} de atributo para distribuir`)); const row = h('div', 'ptrow');
-    STATS.forEach(s => { const b = btn(`+${s} <small>${m.st[s]}</small>`, () => { spendPoint(m, s); saveGame(); camp('grupo'); }, 'mini-btn'); if (m.st[s] >= (m.godly ? 9999 : 20)) b.disabled = true; row.appendChild(b); });
+    STATS.forEach(s => { const b = btn(`+${s} <small>${m.st[s]}</small>`, () => { spendPoint(m, s); saveGame(); camp('grupo'); }, 'mini-btn'); if (m.st[s] >= statCap(m)) b.disabled = true; row.appendChild(b); });
     row.appendChild(btn('Automático', () => { autoSpend(m); saveGame(); camp('grupo'); }, 'mini-btn ghost')); box.appendChild(row);
   }
   (c.querySelector('.minfo') || c).appendChild(box);

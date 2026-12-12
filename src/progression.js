@@ -112,12 +112,12 @@ levelUp = function (m) {
   return out;
 };
 function spendPoint(m, s) {
-  if (!m.pts || m.st[s] >= (m.godly ? 9999 : 20)) return; const before = { con: mod(m.st.CON), cast: CLASSES[m.cls].cast ? mod(m.st[CLASSES[m.cls].cast]) : 0 };
+  if (!m.pts || m.st[s] >= statCap(m)) return; const before = { con: mod(m.st.CON), cast: CLASSES[m.cls].cast ? mod(m.st[CLASSES[m.cls].cast]) : 0 };
   m.st[s]++; m.pts--;
   if (mod(m.st.CON) > before.con) m.hpMax += m.level; // CON maior: PV retroativos, como em D&D
   const cast = CLASSES[m.cls].cast; if (cast && mod(m.st[cast]) > before.cast) m.mpMax += 1;
 }
-function autoSpend(m) { const prio = CLASSES[m.cls].prio; const cap = m.godly ? 9999 : 20; let guard = 500; while (m.pts > 0 && guard--) { const s = prio.find(x => m.st[x] < cap && (x === prio[0] || m.st[prio[0]] >= cap || m.st[x] < m.st[prio[0]] - 3)) || prio.find(x => m.st[x] < cap); if (!s) break; spendPoint(m, s); } }
+function autoSpend(m) { const prio = CLASSES[m.cls].prio; const cap = statCap(m); let guard = 500; while (m.pts > 0 && guard--) { const s = prio.find(x => m.st[x] < cap && (x === prio[0] || m.st[prio[0]] >= cap || m.st[x] < m.st[prio[0]] - 3)) || prio.find(x => m.st[x] < cap); if (!s) break; spendPoint(m, s); } }
 // ---------- tesouros ----------
 function tierFor(lv) { return lv <= 3 ? 1 : lv <= 6 ? 2 : lv <= 9 ? 3 : 4; }
 function newGear(id) { G.gear = G.gear || []; const g = { uid: 'g' + Date.now().toString(36) + Math.floor(Math.random() * 1e4), id }; G.gear.push(g); return g; }
@@ -135,7 +135,7 @@ function campMemberExtras(m, c) {
   const gs = gearOf(m); box.appendChild(h('div', 'mini', '⚔ ' + (gs.length ? gs.map(e => esc(e.nome)).join(' · ') : 'Sem equipamentos — veja a aba Equipamento')));
   if (m.pts > 0) {
     box.appendChild(h('div', 'pts', `★ ${m.pts} ponto${m.pts > 1 ? 's' : ''} de atributo para distribuir`)); const row = h('div', 'ptrow');
-    STATS.forEach(s => { const b = btn(`+${s} <small>${m.st[s]}</small>`, () => { spendPoint(m, s); saveGame(); camp('grupo'); }, 'mini-btn'); if (m.st[s] >= (m.godly ? 9999 : 20)) b.disabled = true; row.appendChild(b); });
+    STATS.forEach(s => { const b = btn(`+${s} <small>${m.st[s]}</small>`, () => { spendPoint(m, s); saveGame(); camp('grupo'); }, 'mini-btn'); if (m.st[s] >= statCap(m)) b.disabled = true; row.appendChild(b); });
     row.appendChild(btn('Automático', () => { autoSpend(m); saveGame(); camp('grupo'); }, 'mini-btn ghost')); box.appendChild(row);
   }
   (c.querySelector('.minfo') || c).appendChild(box);
