@@ -86,6 +86,11 @@ async function endingPostGame() {
   if (F.jardim) linhas.push('No ano 2000, crianças correm por um jardim que brota das sementes que vocês salvaram.');
   if (F.varekRedeemed) linhas.push('Varek abre uma taverna. As bebidas são caras e as músicas, piores. Está sempre cheia.');
   if (F.dravenSpared) linhas.push('Draven treina a nova guarda de Brisaclara. Ensina primeiro a poupar, depois a lutar.');
+  if (F.kaelRedeemed) linhas.push(F.kaelLate ? 'Kael carrega uma culpa que não cabe em nenhuma crônica. Todo dia, ensina na escola de Nina mesmo assim.' : 'Kael e Nina ensinam na escola de Brisaclara. Ninguém lá precisa de sobrenome.');
+  if (F.kaelLost) linhas.push('O nome de Kael some de todas as crônicas, a Real e os Cadernos. Só Nina ainda o diz em voz alta.');
+  if (F.morvanaSaved) linhas.push('A Duquesa Morvana abre os celeiros da Casa Morvana todo inverno. Diz que é estratégia política. Ninguém acredita.');
+  if (F.morvanaLeft) linhas.push('A Casa Morvana nunca se recuperou dos ecos. O brasão dela hoje decora a parede de uma taverna.');
+  linhas.push('Os sete sábios voltam às suas eras. Na Sala dos Sábios, a oitava cadeira continua vazia. Desta vez, de propósito.');
   if (inParty('alex')) linhas.push('Alex ficou entre os mortais. Diz que a comida daqui é melhor que a dos deuses.');
   if ((G.fallen || []).length) linhas.push(`Em Brisaclara, uma estátua nova: ${(G.fallen || []).map(f => f.name).join(', ')}. Todo festival, alguém deixa flores.`);
   linhas.push('FIM — ALÉM DO TEMPO. Obrigado por jogar.');
