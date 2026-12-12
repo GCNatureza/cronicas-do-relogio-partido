@@ -1,5 +1,5 @@
 // ================= FLUXO DO JOGO =================
-const MAIN = CHAPTERS.map((c, i) => i).filter(i => !CHAPTERS[i].side);
+const MAIN = CHAPTERS.map((c, i) => i).filter(i => !CHAPTERS[i].side).sort((a, b) => (CHAPTERS[a].ord ?? a) - (CHAPTERS[b].ord ?? b));
 const mainNum = i => MAIN.indexOf(i) + 1;
 const avgLevel = () => Math.max(1, Math.round(G.party.reduce((a, m) => a + m.level, 0) / Math.max(1, G.party.length)));
 function nextMain() { return MAIN.find(i => !G.done.includes(i)); }
