@@ -5086,6 +5086,26 @@ titleScreen = function () {
   if (cb) cb.onclick = e => { e.stopPropagation(); auInit(); sfx('select'); slotScreen('load'); }; else if (anySave() && nb) { const c = btn('Continuar', () => slotScreen('load'), 'big'); nb.after(c); }
 };
 
+// ======================= QUEM FALA APARECE EM CENA =======================
+// Personagens que falam numa cena e não estão no mapa entram em cena ao lado do grupo (menos vozes de fora da cena, como a arquivista).
+Object.values(SPEAKERS).forEach(s => { if (!s.spr) s.spr = 'knight_m'; });
+const VOZ_FORA = new Set(['arquivista', 'sombra']);
+function ensureOnStage(k) {
+  if (!k || typeof k !== 'string' || k === 'tip' || k === 'hero' || k[0] === '@' || VOZ_FORA.has(k)) return;
+  if (!S || !S.map || !S.units || !SPEAKERS[k] || MON[k]) return;
+  if (G.party.some(m => m.key === k)) return;
+  if (S.units.some(u => !u.dead && (u.key === k || (u.member && u.member.key === k)))) return; // já está (ou foi escondido pelo roteiro)
+  const sp = SPEAKERS[k]; if (S.units.some(u => u.team === 'E' && !u.dead && u.def && (u.def.spr === sp.spr && !sp.look))) return; // inimigo que vai aparecer com a batalha
+  const lead = S.units.find(u => u.team === 'A' && u.visible && !u.dead) || { x: S.map.pc[0], y: S.map.pc[1] };
+  const c = nearestFree(lead.x + 2, lead.y - 1) || nearestFree(lead.x, lead.y); if (!c) return;
+  const u = npcUnit(k); place(u, c); face(u, lead.x, lead.y); u.alpha = 0; u.visible = true; S.units.push(u);
+  if (typeof isHost === 'function' && isHost()) emitT('unit', unitStatic(u));
+  const [sx, sy] = unitScreen(u); emit(sx, sy - 8, 14, { c: '#ffe7a0', sp: .8, life: 26, s: 2 });
+  (async () => { for (let i = 0; i <= 12; i++) { u.alpha = i / 12; await nextFrame(); } })();
+}
+const _sayStage = say;
+say = function (k) { try { if (!SKIPSC) ensureOnStage(k); } catch (e) {} return _sayStage.apply(this, arguments); };
+
 // ================= O LIVRO DAS ERAS =================
 // A história inteira contada como um livro: registro do tempo, cenários, personagens em cena, falas, escolhas e batalhas.
 // Os capítulos vividos são narrados do jeito que aconteceram (escolhas e testes registrados); os ainda não vividos ficam lacrados,
