@@ -15,6 +15,8 @@ function levelUp(m) {
   if (m.level === 5) notes.push(m.cls === 'guerreiro' ? 'Ataque Extra! Proficiência +3' : 'Proficiência +3, truques mais fortes');
   if (m.level === 9) notes.push('Proficiência +4');
   if (m.level === 11) notes.push('Truques ainda mais fortes');
+  if (m.level === 13) notes.push('Proficiência +5');
+  if (m.level === 17) notes.push('Proficiência +6');
   return notes;
 }
 function baseUnit(o) { return Object.assign({ id: UID++, fx: -1, fy: 0, px: 0, py: 0, ph: 0, alpha: 1, visible: true, seed: rnd(100), used: {}, flash: 0 }, o); }
@@ -22,7 +24,7 @@ function makeHeroUnit(m) {
   const cl = CLASSES[m.cls]; const u = baseUnit({ key: m.key, name: m.name, team: 'A', member: m, cls: m.cls, race: m.race, level: m.level, st: m.st, k: animKeys(m.spr), spr: m.spr, weapon: cl.weapon });
   u.maxhp = m.hpMax; u.hp = m.hpMax; u.maxmp = m.mpMax; u.mp = u.maxmp; u.ac = cl.ac(u); u.move = cl.move + RACES[m.race].move; u.jump = cl.jump;
   u.rec = memberRecipe(m); u.spr = u.rec; u.weapon = null;
-  u.prof = m.level >= 9 ? 4 : m.level >= 5 ? 3 : 2; u.atkStat = cl.atk; u.dmg = cl.dmg; u.range = cl.range; u.initMod = mod(m.st.DES);
+  u.prof = m.level >= 17 ? 6 : m.level >= 13 ? 5 : m.level >= 9 ? 4 : m.level >= 5 ? 3 : 2; u.atkStat = cl.atk; u.dmg = cl.dmg; u.range = cl.range; u.initMod = mod(m.st.DES);
   u.abil = ['atacar', ...cl.abil.filter(([, l]) => m.level >= l).map(a => a[0])]; const ra = RACES[m.race]; if (ra.ab) u.abil.push(ra.ab); if (ra.fly) { u.fly = 1; u.jump = 9; } u.abil.push('dupla');
   return u;
 }

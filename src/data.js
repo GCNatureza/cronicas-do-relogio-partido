@@ -145,8 +145,8 @@ const MON = {
   rei_goblin: { lv: 2, nome: 'Grande Mestre Bufão', spr: 'jester', hp: 60, ac: 14, hit: 6, dmg: '2d6+3', move: 5, jump: 3, xp: 500, dex: 3, boss: 1, aura: '#ff60c0', raise: 'jester' },
   halvara: { lv: 10, nome: 'Halvara, a Maga Louca', spr: 'rivalmage', hp: 240, ac: 16, hit: 10, dmg: '4d8', range: 5, move: 4, jump: 3, xp: 4000, dex: 3, boss: 1, fx: 'fire', warp: '5d8', dc: 17, raise: 'golem', aura: '#ff4080' },
 };
-const XP_LV = [0, 0, 150, 450, 1000, 1800, 2800, 4000, 5500, 7500, 10000, 13000, 16500, 99999];
-const MAXLV = 12;
+const XP_LV = [0, 0, 150, 450, 1000, 1800, 2800, 4000, 5500, 7500, 10000, 13000, 16500, 20500, 25000, 30000, 36000, 43000, 51000, 60000, 70000, 9999999];
+const MAXLV = 20;
 const COMPANIONS = {
   borin: { name: 'Borin', race: 'anao', cls: 'clerigo', gender: 'm', st: { FOR: 14, DES: 10, CON: 16, INT: 9, SAB: 16, CAR: 12 } },
   lyra: { name: 'Lyra', race: 'elfo', cls: 'ladino', gender: 'f', st: { FOR: 10, DES: 17, CON: 13, INT: 12, SAB: 13, CAR: 11 } },

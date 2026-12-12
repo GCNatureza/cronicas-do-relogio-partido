@@ -48,7 +48,7 @@ function nav(act, src) {
   if (act === 'speed') { $('#spd').click(); return; }
   if (act === 'full') { toggleFull(); return; }
   const L = curLayer(); if (!L) return;
-  if (L.type === 'dialog') { if ((act === 'ok' || act === 'back') && L.el.onclick) L.el.onclick(); return; }
+  if (L.type === 'dialog') { if (act === 'back' && window.skipScene && window.skipScene()) return; if ((act === 'ok' || act === 'back') && L.el.onclick) L.el.onclick(); return; }
   if (L.type === 'map') {
     if (!HL) return; if (!HL.cur) cursorStart();
     if (['up', 'down', 'left', 'right'].includes(act)) return cursorMove(act);

@@ -195,7 +195,7 @@ input{background:#fbf3dc;color:var(--ink);border:2px solid var(--ink2);font-fami
 .res-row.fallen{opacity:.85;filter:grayscale(.85);border-left:3px solid #6a4a3a;padding-left:6px}.memorial{margin-top:10px;border-top:1px dashed rgba(80,50,20,.4);padding-top:6px}.memorial h3{margin:4px 0;font-family:Cinzel,serif}
 .prog{margin-top:4px}.pts{color:#8a5a10;font-weight:700;margin:4px 0}.ptrow{display:flex;flex-wrap:wrap;gap:4px}.btn.mini-btn{padding:4px 8px;font-size:.85em;min-width:0}.btn.slot-btn{display:block;width:100%;text-align:left;margin:3px 0;padding:6px 10px;font-size:.9em}.btn.slot-btn.on{outline:2px solid #c99a3a}.gear-list{margin:0 0 10px 40px;display:flex;flex-direction:column;gap:4px}.gear-list .btn{text-align:left}.res-row.loot{border-left:3px solid #c99a3a;padding-left:6px}
 .seg.diff{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}.seg.diff .btn small{display:block;font-size:.72em;opacity:.8}
-.hub .hint{color:#5a4630;opacity:1;font-size:15px;font-style:italic;text-align:center}.npc-face{width:56px;height:56px;image-rendering:pixelated;flex:none}.npc-line{font-style:italic;margin:6px 0;color:#3a2a18}.codex h3{margin:14px 0 6px;color:#7a2a10}.codex p,.codex li{color:#3a2a18;line-height:1.45}.codex ul{padding-left:20px}.badge{background:#c03020;color:#fff;border-radius:8px;padding:0 6px;margin-left:4px}
+.hub .hint{color:#5a4630;opacity:1;font-size:15px;font-style:italic;text-align:center}.npc-face{width:56px;height:56px;image-rendering:pixelated;flex:none}.npc-line{font-style:italic;margin:6px 0;color:#3a2a18}.codex h3{margin:14px 0 6px;color:#7a2a10}.codex p,.codex li{color:#3a2a18;line-height:1.45}.codex ul{padding-left:20px}#goalbox{position:fixed;top:52px;left:50%;transform:translateX(-50%);z-index:30;background:linear-gradient(#f3e3bd,#e2c993);color:#3a2a18;border:2px solid #7a4a20;border-radius:8px;padding:6px 14px;font-size:15px;box-shadow:0 3px 10px #0008;display:none;max-width:90vw;text-align:center}#goalbox.show{display:block}.skipb{position:absolute;right:10px;top:-34px;background:#2a1a10cc;color:#f3e3bd;border:1px solid #c8a060;border-radius:6px;padding:4px 10px;font-size:13px;cursor:pointer}.skipb small{opacity:.7}.node{position:relative}.nodeic{position:absolute;top:-14px;right:-14px;font-size:13px;filter:drop-shadow(0 1px 1px #000);pointer-events:none}.book-sc .book{max-width:760px;margin:0 auto}.bk-text{font-family:Georgia,'Times New Roman',serif;color:#2e2010;font-size:17px;line-height:1.65;text-align:justify}.bk-text p{margin:0 0 .8em}.bk-head{text-align:center;margin:6px 0 14px}.bk-head small{letter-spacing:.2em;text-transform:uppercase;color:#7a4a20}.bk-head h2{margin:4px 0;font-size:28px;color:#6a2010}.bk-time{font-style:italic;color:#6a5030;font-size:14px}.bk-scene{font-style:italic;color:#4a3820;border-left:3px solid #b08a50;padding-left:10px}.bk-cast{font-size:14px;color:#6a5030}.bk-arq{font-style:italic;color:#5a3a6a;text-align:center}.bk-note{font-size:14px;color:#6a5030;text-align:center;font-style:italic}.bk-battle{color:#7a2010;font-weight:bold;text-align:center}.bk-choice{color:#2a4a6a}.bk-page{background:#f6e8c4;border:1px dashed #a08050;padding:8px 12px;font-style:italic}.bk-frag{text-align:center;color:#8a6a20;font-size:14px}.bk-sep,.bk-end{text-align:center;font-size:22px;color:#a08050}.bk-locked{text-align:center;color:#8a7a60;font-style:italic;padding:40px 0}.bk-cover{text-align:center;padding:30px 0 10px}.bk-cover h1{font-size:42px;color:#6a2010;margin:8px 0;font-family:Georgia,serif}.bk-cover small{letter-spacing:.25em;text-transform:uppercase;color:#7a4a20}.bk-toc a{display:block;padding:5px 6px;border-bottom:1px dotted #b09060;cursor:pointer;color:#2e2010}.bk-toc a.sealed{color:#9a8a70}.bk-toc a small{float:right;color:#8a6a40}.bk-toc a:hover{background:#0001}.bk-pagecount{text-align:right;font-size:12px;color:#8a6a40}.badge{background:#c03020;color:#fff;border-radius:8px;padding:0 6px;margin-left:4px}
 </style>
 </head>
 <body>
@@ -359,7 +359,7 @@ function synthToggle() { AU.on = !AU.on; if (AU.ctx) AU.music.gain.setTargetAtTi
 
 // ================= ÁUDIO GRAVADO: música orquestral, efeitos e ambiente (FLARE, CC-BY-SA 3.0) =================
 // Se algum arquivo não carregar, o jogo volta para o som sintetizado acima.
-const AUD = { base: /github\.io$|^localhost$|^127\./.test(location.hostname) ? 'audio/' : 'https://gcnatureza.github.io/cronicas-do-relogio-partido/audio/', buf: {}, req: {}, ok: true, cur: null, curName: null, vol: 0.55, amb: null, ambName: null };
+const AUD = { base: 'audio/', buf: {}, req: {}, ok: true, cur: null, curName: null, vol: 0.55, amb: null, ambName: null };
 const SONG_FILE = { title: 'title', town: 'town', forest: 'forest', crypt: 'dungeon', battle: 'battle', boss: 'boss', future: 'unrest', victory: 'safe_room', ending: 'magical' };
 function songFile(name) {
   const th = typeof S !== 'undefined' && S && S.map ? S.map.theme : '';
@@ -611,8 +611,8 @@ const MON = {
   rei_goblin: { lv: 2, nome: 'Grande Mestre Bufão', spr: 'jester', hp: 60, ac: 14, hit: 6, dmg: '2d6+3', move: 5, jump: 3, xp: 500, dex: 3, boss: 1, aura: '#ff60c0', raise: 'jester' },
   halvara: { lv: 10, nome: 'Halvara, a Maga Louca', spr: 'rivalmage', hp: 240, ac: 16, hit: 10, dmg: '4d8', range: 5, move: 4, jump: 3, xp: 4000, dex: 3, boss: 1, fx: 'fire', warp: '5d8', dc: 17, raise: 'golem', aura: '#ff4080' },
 };
-const XP_LV = [0, 0, 150, 450, 1000, 1800, 2800, 4000, 5500, 7500, 10000, 13000, 16500, 99999];
-const MAXLV = 12;
+const XP_LV = [0, 0, 150, 450, 1000, 1800, 2800, 4000, 5500, 7500, 10000, 13000, 16500, 20500, 25000, 30000, 36000, 43000, 51000, 60000, 70000, 9999999];
+const MAXLV = 20;
 const COMPANIONS = {
   borin: { name: 'Borin', race: 'anao', cls: 'clerigo', gender: 'm', st: { FOR: 14, DES: 10, CON: 16, INT: 9, SAB: 16, CAR: 12 } },
   lyra: { name: 'Lyra', race: 'elfo', cls: 'ladino', gender: 'f', st: { FOR: 10, DES: 17, CON: 13, INT: 12, SAB: 13, CAR: 11 } },
@@ -2932,6 +2932,8 @@ function levelUp(m) {
   if (m.level === 5) notes.push(m.cls === 'guerreiro' ? 'Ataque Extra! Proficiência +3' : 'Proficiência +3, truques mais fortes');
   if (m.level === 9) notes.push('Proficiência +4');
   if (m.level === 11) notes.push('Truques ainda mais fortes');
+  if (m.level === 13) notes.push('Proficiência +5');
+  if (m.level === 17) notes.push('Proficiência +6');
   return notes;
 }
 function baseUnit(o) { return Object.assign({ id: UID++, fx: -1, fy: 0, px: 0, py: 0, ph: 0, alpha: 1, visible: true, seed: rnd(100), used: {}, flash: 0 }, o); }
@@ -2939,7 +2941,7 @@ function makeHeroUnit(m) {
   const cl = CLASSES[m.cls]; const u = baseUnit({ key: m.key, name: m.name, team: 'A', member: m, cls: m.cls, race: m.race, level: m.level, st: m.st, k: animKeys(m.spr), spr: m.spr, weapon: cl.weapon });
   u.maxhp = m.hpMax; u.hp = m.hpMax; u.maxmp = m.mpMax; u.mp = u.maxmp; u.ac = cl.ac(u); u.move = cl.move + RACES[m.race].move; u.jump = cl.jump;
   u.rec = memberRecipe(m); u.spr = u.rec; u.weapon = null;
-  u.prof = m.level >= 9 ? 4 : m.level >= 5 ? 3 : 2; u.atkStat = cl.atk; u.dmg = cl.dmg; u.range = cl.range; u.initMod = mod(m.st.DES);
+  u.prof = m.level >= 17 ? 6 : m.level >= 13 ? 5 : m.level >= 9 ? 4 : m.level >= 5 ? 3 : 2; u.atkStat = cl.atk; u.dmg = cl.dmg; u.range = cl.range; u.initMod = mod(m.st.DES);
   u.abil = ['atacar', ...cl.abil.filter(([, l]) => m.level >= l).map(a => a[0])]; const ra = RACES[m.race]; if (ra.ab) u.abil.push(ra.ab); if (ra.fly) { u.fly = 1; u.jump = 9; } u.abil.push('dupla');
   return u;
 }
@@ -3421,7 +3423,7 @@ makeHeroUnit = function (m) {
 const _levelUpBase = levelUp;
 levelUp = function (m) {
   const keepSt = { ...m.st }; const notes = _levelUpBase(m); m.st = keepSt; // o aumento automático de atributo foi trocado por pontos à escolha
-  const pts = ((m.level === 4 || m.level === 8 || m.level === 12) ? 3 : 1) * (m.godly ? 4 : 1); m.pts = (m.pts || 0) + pts;
+  const pts = ((m.level % 4 === 0) ? 3 : 1) * (m.godly ? 4 : 1); m.pts = (m.pts || 0) + pts;
   const out = notes.filter(n => !/^[A-Z]{3} \+2$/.test(n)); out.push(`+${pts} ponto${pts > 1 ? 's' : ''} de atributo`);
   (TALENTS[m.cls] || []).forEach(([l, nome, b]) => { if (l === m.level) out.push(`Novo talento: ${nome} (${bonusText(b)})`); });
   return out;
@@ -3729,7 +3731,9 @@ function hud(on) { $('#top').classList.toggle('hidden', !on); if (!on) { $('#pan
 function toast(t) { const e = $('#toast'); e.textContent = t; e.className = 'win show'; clearTimeout(e._t); e._t = setTimeout(() => e.className = 'win', 2200); }
 
 // ---------- Salvar ----------
-const SAVE_KEY = 'cronicas_relogio_v1';
+let SAVE_SLOT = (() => { try { return localStorage.getItem('cronicas_slot') || '1'; } catch (e) { return '1'; } })();
+const slotKey = s => s === '1' ? 'cronicas_relogio_v1' : 'cronicas_relogio_v1_s' + s;
+let SAVE_KEY = slotKey(SAVE_SLOT);
 function saveGame() { G.ver = 2; try { localStorage.setItem(SAVE_KEY, JSON.stringify(G)); toast('Jogo salvo ✔'); } catch (e) { toast('Não foi possível salvar neste navegador'); } saveTableDB(); }
 function loadGame() { try { const s = localStorage.getItem(SAVE_KEY); if (!s) return false; Object.assign(G, JSON.parse(s)); migrateSave(); return true; } catch (e) { return false; } }
 function migrateSave() { G.diff = G.diff || 'dificil'; G.fallen = G.fallen || []; G.gear = G.gear || []; (G.party || []).forEach(m => { m.eq = m.eq || {}; m.pts = m.pts || 0; if (m.godly && !m.x4) { m.x4 = 1; if (Math.max(...Object.values(m.st)) > 90) for (const s in m.st) m.st[s] = Math.round(m.st[s] * .4); } }); if (G.ver === 2) return; const map = [0, 1, 3, 16, 19]; G.done = (G.done || []).map(i => map[i]).filter(i => i != null); G.items.elixir = G.items.elixir || 0; G.ver = 2; }
@@ -3785,7 +3789,7 @@ function nav(act, src) {
   if (act === 'speed') { $('#spd').click(); return; }
   if (act === 'full') { toggleFull(); return; }
   const L = curLayer(); if (!L) return;
-  if (L.type === 'dialog') { if ((act === 'ok' || act === 'back') && L.el.onclick) L.el.onclick(); return; }
+  if (L.type === 'dialog') { if (act === 'back' && window.skipScene && window.skipScene()) return; if ((act === 'ok' || act === 'back') && L.el.onclick) L.el.onclick(); return; }
   if (L.type === 'map') {
     if (!HL) return; if (!HL.cur) cursorStart();
     if (['up', 'down', 'left', 'right'].includes(act)) return cursorMove(act);
@@ -4394,7 +4398,7 @@ function howTo() {
   <li><b>Posição importa</b>: pelas costas +2, pelo flanco +1, de terreno mais alto +1/+2.</li>
   <li><b>Magias de área</b> atingem aliados também — veja o aviso antes de confirmar.</li>
   <li><b>Fúria</b>: quando um companheiro cai, os outros causam mais dano e andam mais até o fim da batalha (ou até ele ser levantado). <b>Confiança</b>: quem derruba um inimigo ganha +1 no acerto, no dano e na CA (até 3).</li>
-  <li><b>A morte é para sempre</b>: quem terminar a batalha caído, sem ser levantado com uma <b>Pena da Fênix</b> (nenhuma cura revive), deixa o grupo de vez — e a história muda sem ele. Se o <b>seu herói</b> cair, é <b>fim de jogo</b> e a aventura recomeça do zero.</li>
+  <li><b>Quem cai</b> só levanta com uma <b>Pena da Fênix</b> (nenhuma cura revive). No fim da batalha, os companheiros podem usar penas nos caídos. Sem penas para todos: no <b>Fácil</b> e no <b>Médio</b> a batalha recomeça; no <b>Difícil</b> o capítulo recomeça; no <b>Infernal</b> o jogo inteiro recomeça do zero.</li><li><b>Objetivos</b>: nem toda batalha é "derrote todos". Fique de olho no quadro de objetivo no alto da tela: proteger alguém, resistir, fugir, ativar runas ou derrotar só o chefe.</li><li><b>Sábios</b>: cada sábio despertado dá ao seu herói um poder de grupo que pode ser usado uma vez por batalha.</li><li>Nas conversas, <b>Esc / Voltar / botão B</b> pula a cena inteira.</li>
   <li><b>Técnica Dupla</b>: com um aliado adjacente, combinem o dano num golpe que nunca erra.</li>
   <li>Novas habilidades nos níveis 3, 6 e 9. Nível máximo: 12.</li>
   <li>A saga tem <b>21 capítulos em 7 eras</b>, mais <b>5 missões secundárias</b> (★) que abrem no mapa.</li>
@@ -4461,7 +4465,7 @@ function worldMap(eraId) {
   const info = h('div', 'cinfo-box');
   const showNode = i => { const C = CHAPTERS[i]; const done = G.done.includes(i); info.innerHTML = `<b>${C.side ? '★ ' : 'Capítulo ' + mainNum(i) + ': '}${C.nome}</b><small>${C.sub} • nível sugerido ${C.lv} (grupo: ${avgLevel()})</small>`;
     if (!done) info.appendChild(btn('Partir ▶', () => playChapter(i, false), 'ok')); else { info.appendChild(btn('Rever a história', () => playChapter(i, false), '')); info.appendChild(btn('Treinar (só batalha)', () => playChapter(i, true), 'ok')); } };
-  eraChs.forEach(i => { const C = CHAPTERS[i]; const open = isOpen(i); const n = h('div', 'node' + (C.side ? ' side' : '') + (G.done.includes(i) ? ' done' : '') + (open ? '' : ' locked') + (i === nx ? ' cur' : ''), G.done.includes(i) ? '✓' : C.side ? '★' : String(mainNum(i)));
+  eraChs.forEach(i => { const C = CHAPTERS[i]; const open = isOpen(i); const n = h('div', 'node' + (C.side ? ' side' : '') + (G.done.includes(i) ? ' done' : '') + (open ? '' : ' locked') + (i === nx ? ' cur' : ''), G.done.includes(i) ? '✓' : C.side ? '★' : String(mainNum(i))); n.dataset.ch = i;
     n.style.left = C.mapPos[0] + '%'; n.style.top = C.mapPos[1] + '%'; n.onclick = () => { if (!open) { sfx('cancel'); return; } sfx('select'); showNode(i); }; mp.appendChild(n); });
   wrap.appendChild(mp); wrap.appendChild(info);
   const pick = eraChs.find(i => i === nx) ?? eraChs.find(i => isOpen(i) && !G.done.includes(i)) ?? eraChs.find(i => isOpen(i));
@@ -4829,6 +4833,405 @@ effect = async function (k) {
   if (k === 'kaelEcho') { const m = G.party.find(p => p.key === 'kael') || G.kaelM; if (!m) return; const u = makeShadow(m); u.name = 'Regente Kael (eco)'; u.key = 'kael_echo'; u.aura = '#e0b040'; await spawnFoe(u); return; }
   return _effectC(k);
 };
+
+// ================= REGRAS NOVAS =================
+// Morte por dificuldade • objetivos de batalha • nível 20 • pular cena / falas no meio da luta / "Anteriormente" •
+// sábios como poderes de grupo • cenários próprios • marcadores no mapa • três espaços de save com exportar/importar
+const FL = () => (G.flags || {});
+
+// ======================= NÍVEL 20 =======================
+for (const c in TALENTS) TALENTS[c].push([14, 'Veterano das Eras', { hp: 15, hit: 1 }], [17, 'Mestre do Próprio Tempo', { atk: 2, spell: 2, ac: 1 }], [20, 'Lenda de Valdoria', { save: 2, move: 1, hp: 20 }]);
+Object.assign(AB, {
+  golpeeras: { key: 'golpeeras', nome: 'Golpe das Eras', type: 'attack', mp: 6, range: 1, hits: 2, extra: '4d10', fx: 'slash', desc: 'Dois golpes com o peso de mil anos: cada um +4d10.' },
+  chuvaestrelas: { key: 'chuvaestrelas', nome: 'Chuva de Estrelas', type: 'save', save: 'DES', spell: 1, mp: 8, range: 6, area: 2, dmg: '8d8', fx: 'fireball', desc: 'Estrelas caem numa área enorme: 8d8 (DES reduz).' },
+});
+for (const c in CLASSES) if (c !== 'arauto') CLASSES[c].abil.push([CLASSES[c].cast ? 'chuvaestrelas' : 'golpeeras', 16]);
+// níveis dos capítulos espalhados de 1 a 20 pela ordem da campanha
+(() => { const n = MAIN.length; MAIN.forEach((i, k) => { CHAPTERS[i].lv = Math.max(CHAPTERS[i].lv, Math.round(1 + k * 19 / (n - 1))); });
+  CHAPTERS.forEach(C => { if (C.side && C.after != null) C.lv = Math.min(20, Math.max(C.lv, CHAPTERS[C.after].lv + 1)); }); })();
+
+// ======================= MORTE =======================
+const partyDowns = () => S.units.filter(u => u.team === 'A' && u.member && G.party.includes(u.member) && u.ko && !u.dead);
+function penaltyText(train) { const d = G.diff || 'medio'; return train || d === 'facil' || d === 'medio' ? 'a batalha recomeça' : d === 'dificil' ? 'o capítulo recomeça desde o início' : 'o JOGO INTEIRO recomeça do zero'; }
+function reviveScreen(downs, train) {
+  return new Promise(res => {
+    if (window.AUTO) { if ((G.items.fenix || 0) >= downs.length) { G.items.fenix -= downs.length; downs.forEach(u => { u.ko = false; u.hp = Math.ceil(u.maxhp / 2); }); return res(true); } return res(false); }
+    hud(false); const left = new Set(downs);
+    const draw = () => {
+      if (!left.size) { sfx('heal'); return res(true); }
+      const s = screen(`<h2 class="red">Caídos em batalha</h2><p>A batalha acabou, mas ${left.size === 1 ? 'alguém não se levantou' : 'há companheiros que não se levantaram'}. Só uma <b>Pena da Fênix</b> traz alguém de volta.</p><p class="gold">🪶 Penas da Fênix: <b>${G.items.fenix || 0}</b></p>`, 'panel-sc');
+      [...left].forEach(u => { const r = h('div', 'member'); const im = document.createElement('img'); im.src = portrait(memberRecipe(u.member), 48); im.className = 'npc-face'; r.appendChild(im);
+        const info = h('div', 'minfo', `<b>${esc(u.name)}</b><small>${esc(CLASSES[u.member.cls].nome)} • Nv ${u.member.level}</small>`);
+        const b = btn('🪶 Usar uma Pena da Fênix', () => { if (!(G.items.fenix > 0)) return; G.items.fenix--; u.ko = false; u.hp = Math.ceil(u.maxhp / 2); left.delete(u); const [sx, sy] = unitScreen(u); burst(sx, sy - 8, 'holy'); sfx('heal'); toast(`${u.name} se levanta!`); draw(); }, 'ok');
+        if (!(G.items.fenix > 0)) b.disabled = true; info.appendChild(b); r.appendChild(info); s.appendChild(r); });
+      s.appendChild(h('p', '', `<small>Se alguém continuar caído, ${penaltyText(train)}.</small>`));
+      s.appendChild(btn(`${G.items.fenix > 0 ? 'Não usar as penas' : 'Não há penas para todos'} — ${penaltyText(train)}`, () => res(false), 'ghost'));
+    };
+    draw();
+  });
+}
+async function deathPenalty(i, train, downs) {
+  hud(false); const d = G.diff || 'medio'; playSong('crypt');
+  const quem = downs && downs.length ? `${downs.map(u => u.name).join(', ')} ${downs.length > 1 ? 'não se levantaram' : 'não se levantou'}.` : 'O grupo inteiro caiu.';
+  if (train || d === 'facil' || d === 'medio') {
+    await bigBanner('DERROTA', 'lose');
+    if (window.AUTO) return retry(i, train);
+    const s = screen(`<h2 class="red">Derrota</h2><p>${esc(quem)}</p><p>O tempo volta alguns instantes. A batalha recomeça.</p>`, 'panel-sc');
+    s.appendChild(btn('↻ Recomeçar a batalha', () => retry(i, train), 'ok big')); return;
+  }
+  if (d === 'dificil') {
+    await bigBanner('O CAPÍTULO RECOMEÇA', 'lose');
+    if (window.AUTO) return playChapter(i, false);
+    const s = screen(`<h2 class="red">O tempo se desfaz</h2><p>${esc(quem)}</p><p>No modo <b>Difícil</b>, o capítulo inteiro recomeça.</p>`, 'panel-sc');
+    s.appendChild(btn('↻ Recomeçar o capítulo', () => playChapter(i, false), 'ok big')); return;
+  }
+  await bigBanner('FIM DE JOGO', 'lose');
+  const feitos = (G.done || []).length; freshGame(); try { localStorage.removeItem(SAVE_KEY); } catch (e) {} if (typeof isHost === 'function' && isHost()) saveTableDB();
+  const s = screen(`<h2 class="red">Fim de jogo</h2><p>${esc(quem)}</p><p>No modo <b>Infernal</b>, ninguém volta duas vezes. Capítulos concluídos: <b>${feitos}</b>.</p><p>O jogo salvo foi apagado. Toda linha do tempo pode começar de novo — do zero.</p>`, 'panel-sc');
+  s.appendChild(btn('Começar do zero ▶', () => titleScreen(), 'ok big'));
+}
+battleLoop = async function (i, train) {
+  const C = CHAPTERS[i]; SKIPSC = false; const r = await runBattle();
+  if (G.eggAlex && i === 0 && !train) await alexArrives();
+  if (r === 'lose') return deathPenalty(i, train, null);
+  const downs = partyDowns();
+  if (downs.length && !(await reviveScreen(downs, train))) return deathPenalty(i, train, downs);
+  playSong('victory'); await bigBanner('VITÓRIA!', 'win'); hud(false);
+  await results(i, train, B.xp, []);
+  if (!train) { await runScript(C.outro); if (!G.done.includes(i)) G.done.push(i); G.chapter = G.done.length; }
+  saveGame(); worldMap();
+};
+
+// ======================= OBJETIVOS =======================
+const GOALS = {
+  6: { k: 'levers', n: 3, icon: '🪞', txt: 'Quebre os 3 espelhos amaldiçoados (pise neles)' },
+  9: { k: 'escape', txt: 'Alguém do grupo precisa alcançar a SAÍDA antes que a cidade desabe' },
+  11: { k: 'boss', reinf: 'skypirate', txt: 'Derrote a Capitã — os piratas continuam abordando' },
+  15: { k: 'escape', txt: 'Atravesse a guerra até a fenda no tempo (SAÍDA)' },
+  18: { k: 'survive', n: 5, txt: 'Resista às sombras por 5 rodadas' },
+  28: { k: 'boss', reinf: 'wogol', txt: 'Derrote o Lobisomem Alfa — a matilha não para de chegar' },
+  31: { k: 'levers', n: 3, icon: '⛓', txt: 'Solte as correntes dos 3 grupos de prisioneiros' },
+  32: { k: 'survive', n: 5, txt: 'Proteja o jardim por 5 rodadas' },
+  40: { k: 'escape', txt: 'Cruze o deserto até a porta sem paredes (SAÍDA)' },
+  42: { k: 'levers', n: 3, icon: '✂', txt: 'Corte os 3 fios do Vazio — ou derrote o guardião' },
+  43: { k: 'boss', reinf: 'eco', txt: 'Derrote Néfira — os ecos continuam sendo tecidos' },
+  44: () => FL().borinAway ? { k: 'escort', vip: ['borin_p', 'Borin (do passado)', 'anao', 'clerigo', 'm'], txt: 'Leve o Borin do passado até a fenda (SAÍDA) sem deixá-lo cair' } : { k: 'survive', n: 4, txt: 'Resista até a visão terminar (4 rodadas)' },
+  45: { k: 'levers', n: 3, icon: '🔔', txt: 'Acenda as 3 runas da Porta do Sino' },
+  46: { k: 'escape', txt: 'Fuja do templo cercado (SAÍDA)' },
+  49: { k: 'survive', n: 5, txt: 'Segure a torre até o Rei escapar (5 rodadas)' },
+  50: { k: 'boss', reinf: 'guarda_regente', txt: 'Derrote quem está no trono — os guardas continuam chegando' },
+};
+function groundReach(sx, sy) {
+  const seen = new Map([[keyOf(sx, sy), 0]]); const q = [[sx, sy]];
+  while (q.length) { const [x, y] = q.shift(); const d = seen.get(keyOf(x, y));
+    for (const [dx, dy] of DIRS) { const nx = x + dx, ny = y + dy, k = keyOf(nx, ny); if (seen.has(k)) continue; const t = tile(S.map, nx, ny); if (!t || !t.t || !walkable(S.map, nx, ny)) continue; if (Math.abs(t.h - tH(x, y)) > 2) continue; seen.set(k, d + 1); q.push([nx, ny]); } }
+  return [...seen].map(([k, d]) => { const [x, y] = k.split(',').map(Number); return { x, y, d }; });
+}
+let goalBox = null;
+function goalLine() {
+  const g = S.goal; if (!g) return '';
+  const prog = g.k === 'levers' ? ` <b>${g.lv.filter(l => l.on).length}/${g.lv.length}</b>` : g.k === 'survive' ? ` <b>rodada ${Math.min(B.round || 1, g.n)}/${g.n}</b>` : '';
+  return `🎯 ${esc(g.txt)}${prog}`;
+}
+function showGoal() { if (!goalBox) { goalBox = document.createElement('div'); goalBox.id = 'goalbox'; document.body.appendChild(goalBox); } if (S.goal) { goalBox.innerHTML = goalLine(); goalBox.className = 'show'; } else goalBox.className = ''; }
+async function setupGoal() {
+  S.goal = null; let g = GOALS[S.ch]; if (typeof g === 'function') g = g(); if (!g) return showGoal();
+  g = { ...g }; S.goal = g; g.spawned = 0; g.r0 = 1;
+  const lead = S.units.find(u => u.team === 'A' && u.member) || { x: S.map.pc[0], y: S.map.pc[1] };
+  const R = groundReach(lead.x, lead.y).filter(c => !S.units.some(u => u.visible && !u.dead && u.x === c.x && u.y === c.y)); const maxD = Math.max(...R.map(c => c.d));
+  if (g.k === 'escape' || g.k === 'escort') g.exit = R.sort((a, b) => b.d - a.d)[0];
+  if (g.k === 'levers') { const cand = R.filter(c => c.d >= maxD * .35 && c.d <= maxD * .9); g.lv = [];
+    while (g.lv.length < g.n && cand.length) { cand.sort((a, b) => Math.min(...[lead, ...g.lv].map(o => dist(o, b))) - Math.min(...[lead, ...g.lv].map(o => dist(o, a)))); const c = cand.shift(); g.lv.push({ x: c.x, y: c.y, on: 0 }); } }
+  if (g.k === 'escort') { const [key, name, race, cls, gender] = g.vip; const m = newMember(key, name, race, cls, gender, { FOR: 12, DES: 12, CON: 14, INT: 10, SAB: 12, CAR: 10 }); m.eq = {}; while (m.level < avgLevel()) levelUp(m); autoSpend(m);
+    await prepSprites([memberRecipe(m)]); const u = makeHeroUnit(m); u.vip = 1; u.aura = '#40ff90'; place(u, nearestFree(lead.x, lead.y)); S.units.push(u); if (typeof isHost === 'function' && isHost()) emitT('unit', unitStatic(u)); }
+  EFX.push({ t: 0, life: 1e9, draw(gx, p, e) {
+    if (!S.goal || S.goal !== g) { e.t = e.life + 1; return; } const T = performance.now() / 260; const pts = [];
+    if (g.exit) pts.push([g.exit, '#40ff90', 'SAÍDA']); (g.lv || []).forEach(l => pts.push([l, l.on ? '#40ff90' : '#ffd040', l.on ? '✓' : g.icon]));
+    pts.forEach(([c, col, lab]) => { const [sx, sy] = toScreen(c.x, c.y, tH(c.x, c.y)); gx.globalAlpha = .45 + .25 * Math.sin(T); gx.fillStyle = col; gx.beginPath(); gx.ellipse(sx, sy, 13, 6.5, 0, 0, 7); gx.fill();
+      gx.globalAlpha = 1; gx.font = 'bold 10px sans-serif'; gx.textAlign = 'center'; gx.fillText(lab, sx, sy - 16 - Math.sin(T) * 2); });
+    gx.globalAlpha = 1; } });
+  showGoal();
+}
+const _runBattleR = runBattle;
+runBattle = async function () {
+  await setupGoal(); if (S.goal) { await bigBanner('OBJETIVO'); toast('🎯 ' + S.goal.txt); }
+  try { return await _runBattleR(); } finally { S.goal = null; showGoal(); }
+};
+const _checkEndR = checkEnd;
+checkEnd = function () {
+  const r = _checkEndR(); const g = S.goal; if (!g || (B && B.forceEnd)) return r;
+  const party = S.units.filter(u => u.team === 'A' && u.member && G.party.includes(u.member) && isActor(u));
+  if (!party.length) return 'lose';
+  const on = (u, c) => c && u.x === c.x && u.y === c.y;
+  if (g.k === 'escort') { const v = S.units.find(u => u.vip); if (!v || v.ko || v.dead) { toast(`${v ? v.name : 'Quem vocês protegiam'} caiu!`); return 'lose'; } if (on(v, g.exit)) return 'win'; }
+  if (g.k === 'escape' && party.some(u => on(u, g.exit))) return 'win';
+  if (g.k === 'levers') { g.lv.forEach(l => { if (!l.on && S.units.some(u => u.team === 'A' && isActor(u) && on(u, l))) { l.on = 1; sfx('select'); const [sx, sy] = toScreen(l.x, l.y, tH(l.x, l.y)); floatText(sx, sy - 20, '✓', '#40ff90', 1); } }); if (g.lv.every(l => l.on)) return 'win'; }
+  if (g.k === 'survive' && B.round > g.n) return 'win';
+  if (g.reinf && B.round !== g.r0) { g.r0 = B.round; const boss = S.units.find(u => u.team === 'E' && u.boss); if (B.round % 2 === 0 && g.spawned < 6 && !(boss && boss.dead)) {
+    for (let n = 0; n < (S.units.filter(u => u.team === 'E' && isActor(u)).length < 3 ? 2 : 1); n++) { const id = g.reinf; const u = makeEnemy(id, (S.lv || 1) - (MON[id].lv || 1)); const c = nearestFree(S.map.ec[0], S.map.ec[1]); if (!c) break; place(u, c); u.fx = 1; u.visible = true; u.alpha = 1; S.units.push(u); g.spawned++; if (typeof isHost === 'function' && isHost()) emitT('unit', unitStatic(u)); }
+    toast('⚠ Reforços inimigos!'); } }
+  showGoal();
+  return r === 'lose' ? null : r;
+};
+
+// ======================= RITMO =======================
+let SKIPSC = false, RS_DEPTH = 0;
+window.skipScene = () => { if (RS_DEPTH <= 0) return false; SKIPSC = true; const d = $('#dlg'); if (d.onclick) { d.onclick(); if (d.onclick) d.onclick(); } return true; };
+const _runScriptR = runScript;
+runScript = async function (c) { RS_DEPTH++; try { return await _runScriptR(c); } finally { RS_DEPTH--; if (!RS_DEPTH) SKIPSC = false; } };
+const _sayR = say;
+say = function (k, t) {
+  if (SKIPSC) { if (k && typeof k === 'string' && k !== 'tip' && k !== 'hero' && k[0] !== '@') (G.met = G.met || {})[k] = 1; return Promise.resolve(); }
+  const p = _sayR.apply(this, arguments);
+  if (RS_DEPTH > 0) { const d = $('#dlg'); if (!d.querySelector('.skipb')) { const b = document.createElement('button'); b.className = 'skipb'; b.innerHTML = '⏭ Pular cena <small>(Esc / B)</small>'; b.onclick = e => { e.stopPropagation(); window.skipScene(); }; d.appendChild(b); } }
+  return p;
+};
+// falas no meio da luta, quando o chefe perde metade da vida
+const MID = {
+  2: [['arauto', 'A areia está escorrendo… pelos MEUS dedos?!']], 3: [['vorgath', 'Ele não me mostrou ESTE futuro!']], 4: [['draven', 'Teimosos. Iguais ao rei que vocês tanto amam.']],
+  7: [['valdrek', 'Sangue de outra era… tem gosto de ferrugem e coragem.']], 10: [['sacerdote', 'O deusss acorda com a minha dor!']], 11: [['capita', 'Tá bom, vocês sabem brigar! Mas eu sei TRAPACEAR!']],
+  13: [['ignis', 'VOCÊS ESTÃO APAGANDO O MEU FUTURO!']], 14: [['xyrel', 'A Matriarca não sangra. A Matriarca… sangra?']], 16: [['ignaroth', 'EU DEVOREI O SOL! NÃO VOU CAIR PARA FORMIGAS!']],
+  17: [['forjador', 'DANO CRÍTICO. PROTOCOLO FINAL: LEMBRAR DO MESTRE.']], 19: [['malakar', 'Quatro mil vezes eu vi vocês caírem… por que não CAEM?!'], ['mirela', 'Porque desta vez não estamos sozinhos!']],
+  20: [['devorador', 'EU TENHO FOME DE CADA SEGUNDO DE VOCÊS!'], ['eldrin', 'Agora! Ele hesitou! Juntos!']], 28: [['ravena', 'Ele está sangrando! Pelo meu irmão, AGORA!']], 29: [['batedor', 'A rainha está furiosa! Isso é bom? Diz que isso é bom!']],
+  43: [['nefira', 'Vocês puxam os fios errados… e o tecido inteiro treme!']],
+  50: () => FL().kaelRival ? [['kael', 'Eu não vou voltar a ser só o órfão da cozinha!'], ['nina', 'Você nunca foi SÓ isso, Kael!']] : [['morvana', 'Um trono não se entrega a plebeus com espadas!']],
+};
+const _damageR = damage;
+damage = async function (t) {
+  await _damageR.apply(this, arguments);
+  if (t && t.team === 'E' && t.boss && !t._half && !t.dead && t.hp > 0 && t.hp <= t.maxhp / 2 && S && !S._mid && B && B.on) { t._half = 1; S._mid = 1; let L = MID[S.ch]; if (typeof L === 'function') L = L(); if (L) for (const [k, tx] of L) await say(k, tx); }
+};
+// "Anteriormente…" ao continuar um jogo salvo
+function recapScreen(next) {
+  const doneMain = MAIN.filter(i => G.done.includes(i)); if (!doneMain.length) return next();
+  const last = doneMain[doneMain.length - 1], C = CHAPTERS[last], nx = nextMain();
+  const lines = (C.outro || []).filter(c => (c[0] === 'n' || c[0] === 's') && typeof (c[0] === 'n' ? c[1] : c[2]) === 'string' && !/^✦/.test(c[1] || ''))
+    .map(c => c[0] === 'n' ? adaptLine(null, c[1]) : adaptLine(c[1], c[2])).filter(Boolean).slice(-3)
+    .map(([k, t]) => `<p class="npc-line">${k ? `<b>${esc(k === 'hero' ? hero().name : (G.party.find(m => m.key === k) || SPEAKERS[k] || { name: k }).name)}:</b> ` : ''}“${esc(fmt(t))}”</p>`).join('');
+  const s = screen(`<h2>Anteriormente…</h2><p><b>${esc(C.nome)}</b> <small>— ${esc(C.sub)}</small></p>${lines}${nx != null ? `<p class="gold">Próximo: Capítulo ${mainNum(nx)} — ${esc(CHAPTERS[nx].nome)}</p>` : ''}`, 'panel-sc');
+  s.appendChild(btn('Continuar ▶', next, 'ok big'));
+}
+
+// ======================= SÁBIOS =======================
+const SAGES = [['selva', 47, 'Raízes de Iara', 'Cura todo o grupo (3d8+10).'], ['noite', 47, 'Lanterna de Ilsa', 'Todos os inimigos −2 no acerto nesta batalha.'],
+  ['ceu', 48, 'Asas de Zelhara', 'Grupo +2 de movimento nesta batalha.'], ['fundo', 48, 'Rocha de Kragg', 'Grupo +2 de CA nesta batalha.'],
+  ['amanha', 49, 'Engrenagens de Vera', '4d10 de dano em todos os inimigos.'], ['coroa', 49, 'Juramento do Rei', 'Todo o grupo ganha +1 de Confiança.'],
+  ['sino', 50, 'Badalada de Nina', 'Todos os inimigos perdem o próximo turno.']];
+SAGES.forEach(([k, ch, nome, desc]) => { AB['sabio_' + k] = { key: 'sabio_' + k, nome: '✦ ' + nome, type: 'selfheal', sage: k, mp: 0, range: 0, once: 1, desc: 'Poder de sábio, 1x por batalha. ' + desc }; });
+const _mhSage = makeHeroUnit;
+makeHeroUnit = function (m) { const u = _mhSage(m); if (m && m.key === 'hero' && G.party[0] === m) SAGES.forEach(([k, ch]) => { if ((G.done || []).includes(ch) && !u.abil.includes('sabio_' + k)) u.abil.push('sabio_' + k); }); return u; };
+async function sageEffect(u, k) {
+  const allies = S.units.filter(o => o.team === 'A' && isActor(o)), foes = S.units.filter(o => o.team === 'E' && isActor(o));
+  const fx = (o, txt, col) => { const [sx, sy] = unitScreen(o); burst(sx, sy - 8, 'holy'); floatText(sx, sy - 28, txt, col); };
+  if (k === 'selva') for (const a of allies) await heal(a, rollDice('3d8+10'));
+  if (k === 'noite') foes.forEach(f => { f.hit -= 2; fx(f, '−2 acerto', '#c8a8ff'); });
+  if (k === 'ceu') allies.forEach(a => { a.move += 2; fx(a, '+2 Mov', '#9fe0ff'); });
+  if (k === 'fundo') allies.forEach(a => { a.ac += 2; fx(a, '+2 CA', '#ffd27a'); });
+  if (k === 'amanha') for (const f of foes) { B.lastAttacker = u; await damage(f, rollDice('4d10'), false, '#ffb040'); }
+  if (k === 'coroa') allies.forEach(a => gainConf(a));
+  if (k === 'sino') { sfx('bell'); V.flash = 8; foes.forEach(f => { f.stopped = 1; fx(f, 'Congelado', '#c8a8ff'); }); }
+}
+const _useAbilityR = useAbility;
+useAbility = async function (u, k, x, y) { const ab = AB[k]; if (ab && ab.sage) { u.used[k] = 1; banner(ab.nome, u.team); sfx('holy'); await sageEffect(u, ab.sage); await sleep(400); return true; } return _useAbilityR(u, k, x, y); };
+
+// ======================= CENÁRIOS PRÓPRIOS =======================
+Object.assign(THEMES, {
+  regencia: { base: ['stone', 'moss'], path: 'carpet', maxH: 2, objs: [['house', 5], ['banner', 8], ['statue', 3], ['deadtree', 3], ['brazier', 4]], ring: [['banner', .06], ['house', .05], ['deadtree', .06]], deco: [['bones', .02]] },
+  ponte: { shape: 'ship', base: ['marble'], maxH: 1, objs: [['crystal', 8], ['lantern', 6]] },
+  tear: { shape: 'circle', base: ['obsidian', 'metal'], maxH: 3, terrace: 1, objs: [['portal', 5], ['crystal', 7]] },
+});
+Object.assign(VIS, {
+  regencia: { sky: ['#1c1a14', '#4a4030', '#a88a50'], layers: [['#2a2418', .55, 30, .3, 'city'], ['#1e1a12', .65, 14, .5]], atmos: { dark: .38, tint: 'rgba(220,180,90,.1)', rays: '230,200,120', fog: '160,150,120' }, amb: 'fog' },
+  ponte: { sky: ['#fff6dc', '#ffd890', '#b07ad8'], stars: 1, clock: 1, layers: [['#ffffff', .8, 12, .2, 'clouds']], atmos: { dark: .02, tint: 'rgba(255,230,160,.1)', rays: '255,240,190', fog: 0 }, amb: 'gold' },
+  tear: { sky: ['#06020e', '#2a0a4a', '#8a40ff'], stars: 1, layers: [['#14062a', .6, 40, .3, 'spikes']], atmos: { dark: .3, tint: 'rgba(160,80,255,.14)', rays: '220,160,255', fog: '120,60,200' }, amb: 'void' },
+});
+CHAPTERS[46].theme = 'regencia'; CHAPTERS[18].theme = 'ponte'; CHAPTERS[43].theme = 'tear';
+
+// ======================= MARCADORES NO MAPA =======================
+const PAGE_CH = { 0: 1, 1: 2, 3: 3, 7: 4, 10: 5, 13: 6, 16: 7 };
+const CHOICE_CH = [4, 6, 33, 38, 41, 50, 20, 12];
+const _worldMapR = worldMap;
+worldMap = function (eraId) {
+  _worldMapR(eraId);
+  document.querySelectorAll('#screen .node[data-ch]').forEach(n => { const i = +n.dataset.ch; if (G.done.includes(i)) return; let t = '';
+    if (PAGE_CH[i] && !(G.pages || []).includes(PAGE_CH[i])) t += '📜'; if (CHOICE_CH.includes(i)) t += '⚖'; if (GOALS[i]) t += '🎯';
+    if (t) { const b = document.createElement('span'); b.className = 'nodeic'; b.textContent = t; n.appendChild(b); } });
+  const leg = document.querySelector('#screen .legend-ic'); if (!leg) { const row = document.querySelector('#screen .row-btns'); if (row) row.parentNode.insertBefore(h('p', 'hint legend-ic', '📜 página do diário • ⚖ escolha importante • 🎯 objetivo especial'), row); }
+};
+
+// ======================= ESPAÇOS DE SAVE =======================
+function setSlot(s) { SAVE_SLOT = s; SAVE_KEY = slotKey(s); try { localStorage.setItem('cronicas_slot', s); } catch (e) {} }
+function slotData(s) { try { const j = localStorage.getItem(slotKey(s)); return j ? JSON.parse(j) : null; } catch (e) { return null; } }
+const anySave = () => ['1', '2', '3'].some(s => slotData(s));
+function slotScreen(mode) {
+  const s = screen(`<h2>${mode === 'new' ? 'Novo jogo — escolha um espaço' : 'Continuar — escolha um jogo salvo'}</h2>`, 'panel-sc');
+  ['1', '2', '3'].forEach(k => {
+    const g = slotData(k), hr = g && (g.party || [])[0]; const r = h('div', 'member');
+    const info = h('div', 'minfo', `<b>Espaço ${k}</b><small>${g ? `${esc(hr ? hr.name : '?')} • Nv ${hr ? hr.level : '?'} • ${(g.done || []).length} capítulos • ${esc((DIFF[g.diff] || {}).nome || '')}` : 'vazio'}</small>`);
+    const row = h('div', 'row-btns');
+    if (mode === 'new') row.appendChild(btn(g ? 'Sobrescrever' : 'Usar este espaço', () => { setSlot(k); createScreen(); }, g ? 'ghost' : 'ok'));
+    if (mode === 'load' && g) row.appendChild(btn('Carregar ▶', () => { setSlot(k); loadGame(); recapScreen(() => worldMap()); }, 'ok'));
+    if (g) row.appendChild(btn('⬇ Exportar', () => { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([localStorage.getItem(slotKey(k))], { type: 'application/json' })); a.download = `cronicas-save-${k}.json`; a.click(); }, 'ghost'));
+    row.appendChild(btn('⬆ Importar arquivo', () => { const inp = document.createElement('input'); inp.type = 'file'; inp.accept = '.json,application/json';
+      inp.onchange = () => { const f = inp.files[0]; if (!f) return; f.text().then(t => { try { const j = JSON.parse(t); if (!j.party) throw 0; localStorage.setItem(slotKey(k), t); toast('Jogo importado ✔'); slotScreen(mode === 'new' ? 'load' : mode); } catch (e) { toast('Arquivo inválido'); } }); }; inp.click(); }, 'ghost'));
+    info.appendChild(row); r.appendChild(info); s.appendChild(r);
+  });
+  s.appendChild(btn('← Voltar', titleScreen, 'ghost'));
+}
+const _titleR = titleScreen;
+titleScreen = function () {
+  _titleR(); const box = document.querySelector('#screen .menu'); if (!box) return; const bs = [...box.querySelectorAll('button')];
+  const nb = bs.find(b => b.textContent.trim() === 'Novo Jogo'); if (nb) nb.onclick = e => { e.stopPropagation(); auInit(); sfx('select'); slotScreen('new'); };
+  const cb = bs.find(b => b.textContent.trim() === 'Continuar');
+  if (cb) cb.onclick = e => { e.stopPropagation(); auInit(); sfx('select'); slotScreen('load'); }; else if (anySave() && nb) { const c = btn('Continuar', () => slotScreen('load'), 'big'); nb.after(c); }
+};
+
+// ================= O LIVRO DAS ERAS =================
+// A história inteira contada como um livro: registro do tempo, cenários, personagens em cena, falas, escolhas e batalhas.
+// Os capítulos vividos são narrados do jeito que aconteceram (escolhas e testes registrados); os ainda não vividos ficam lacrados,
+// a não ser que o leitor peça para ler tudo.
+const CENA = {
+  village: 'Casas de madeira com telhados baixos, lanternas penduradas de varanda em varanda, o cheiro de pão e fumaça de lenha. Uma praça de pedra no meio, e no alto da colina, o templo do Sino.',
+  forest: 'Árvores tão antigas que os troncos parecem paredes. A luz entra em fios verdes, as folhas cochicham com o vento e o chão é macio de musgo e raízes.',
+  fogvillage: 'Uma névoa baixa e úmida engole os caminhos. Casas de pedra de janelas fechadas, árvores secas como mãos erguidas e o silêncio de um lugar que esqueceu como é ter gente.',
+  crypt: 'Corredores de pedra fria, colunas manchadas de séculos, braseiros que estalam sozinhos. Ossos empilhados nos nichos das paredes, e o eco de cada passo volta mais alto do que deveria.',
+  castle: 'Tapetes vermelhos sobre pedra polida, estandartes nas colunas, estátuas de reis antigos olhando de cima. Tudo grande demais para quem não nasceu com sobrenome.',
+  gothic: 'Torres pontiagudas recortadas contra uma lua vermelha. Telhados de ardósia, gárgulas, sinos que não tocam há cem anos e um frio que sobe pelos ossos.',
+  manor: 'Corredores longos de madeira escura, retratos que acompanham quem passa, relógios que andam para trás e móveis cobertos com lençóis brancos como fantasmas.',
+  jungle: 'Calor espesso, samambaias maiores que homens, cipós grossos e o canto de bichos que nenhum livro moderno descreve. A terra cheira a chuva e a coisa viva.',
+  goldcity: 'Pirâmides de degraus cobertas de ouro, estátuas de serpentes guardando escadarias e um céu cor de mel. Tudo brilha, e tudo parece esperar alguém tocar no lugar errado.',
+  temple: 'Um templo escavado na pedra, iluminado por chamas de cor estranha. Pilares enormes, inscrições mais velhas que a história, e no centro algo que respira.',
+  sky: 'Tábuas de convés rangendo sobre um oceano de nuvens. Velas infladas de vento, correntes douradas prendendo ilhas que flutuam, e nenhum chão lá embaixo.',
+  arena: 'Uma arena circular flutuando sobre o abismo, arquibancadas lotadas de espectadores alados. A areia do chão ainda guarda marcas de magias antigas.',
+  elemental: 'Rios de lava, rochas que sangram fogo e um céu de brasas. O ar treme de calor e tudo ali parece vivo, faminto e furioso.',
+  underdark: 'Cavernas infinitas iluminadas por fungos azuis. Pontes de pedra sobre abismos, estalactites como dentes e um silêncio que pesa sobre os ombros.',
+  abyss: 'Um céu que sangra sobre um campo de batalha sem fim. Demônios e diabos se chocam desde antes do tempo, e o chão é feito de pedra rachada e cinza quente.',
+  future: 'Ruínas de prédios altos sob um céu vermelho. Cinzas caem como neve, máquinas quebradas enferrujam pelas ruas e não há um único pássaro.',
+  clockcity: 'Engrenagens do tamanho de casas girando em silêncio, canos soltando vapor, ponteiros gigantes marcando horas que não existem.',
+  timewar: 'Um corredor onde todas as eras acontecem ao mesmo tempo: pedaços do festival, da selva, das nuvens e das cinzas, sobrepostos como páginas soltas.',
+  tower: 'Uma torre de mármore flutuando fora do tempo, entre engrenagens do tamanho de luas. Cada tique é um século; cada taque, um mundo que poderia ter sido.',
+  devour: 'O vazio. Restos de todas as eras flutuando ao redor — uma lanterna, uma árvore, um pedaço de navio — e uma escuridão que tem dentes.',
+  carnival: 'Tendas listradas, fitas coloridas, cheiro de pipoca queimada e risadas que soam um pouco erradas.',
+  market: 'Barracas de especiarias, tapetes e frutas, gritos de preço em todas as direções e becos estreitos onde ninguém olha nos olhos.',
+  coast: 'Um cais de madeira úmida, redes de pesca penduradas, gaivotas e uma neblina salgada que chega sem aviso.',
+  snow: 'Neve até os joelhos, runas brilhando em pedras antigas e um vento que corta como lâmina.',
+  dungeon: 'Salas de pedra empilhadas umas sobre as outras, portas com enigmas, armadilhas esquecidas e o cheiro de magia velha.',
+  regencia: 'Brisaclara, sete anos depois: estandartes dourados do Regente em cada esquina, praças vazias, casas com janelas pregadas e guardas onde antes havia músicos.',
+  ponte: 'Uma ponte de luz suspensa sobre o nada, erguida pelas mãos de sete sábios. Cristais flutuam ao lado e, lá longe, a Torre do Relógio espera.',
+  tear: 'Fios infinitos atravessando o vazio, cada um uma vida de Valdoria. No centro, um tear do tamanho do céu, e o som de uma lançadeira que nunca para.',
+};
+const ERA_ANO = { primordial: -12000, celeste: -500, sombria: 600, presente: 1000, apos: 1007, futuro: 2000, abaixo: 2001, fim: 9998, alem: 9999 };
+// ---------- registro das escolhas feitas em cada capítulo ----------
+const _choiceUIB = choiceUI;
+choiceUI = async function (p, opts) {
+  const o = await _choiceUIB(p, opts);
+  if (S && S.ch != null && !S.train) { G.clog = G.clog || {}; (G.clog[S.ch] = G.clog[S.ch] || []).push({ t: o.t, ok: o.stat ? null : true, w: (o._by || o._pad != null) ? null : hero() && hero().name }); }
+  return o;
+};
+const _diceRollB = diceRoll;
+diceRoll = function (o) { const r = _diceRollB.apply(this, arguments); try { const L = G.clog && S && G.clog[S.ch]; if (L && L.length && L[L.length - 1].ok === null) { L[L.length - 1].ok = !!o.ok; L[L.length - 1].w = o.who; } } catch (e) {} return r; };
+const _playChapterB = playChapter;
+playChapter = async function (i, train) { if (!train) { G.clog = G.clog || {}; G.clog[i] = []; } return _playChapterB(i, train); };
+
+// ---------- da linguagem de roteiro para a prosa ----------
+function bookName(k) { if (k === 'hero') return hero() ? hero().name : 'o herói'; if (k && k[0] === '@') return (G.party[+k.slice(1)] || hero() || {}).name || 'alguém'; const m = (G.party || []).find(p => p.key === k); if (m) return m.name; return (SPEAKERS[k] || COMPANIONS[k] || { name: k }).name; }
+let VERB_I = 0;
+function verbo(t) { if (/^\(.*\)$/.test(t.trim())) return 'pensou'; if (/\?["”]?$/.test(t.trim())) return 'perguntou'; if (/!["”]?$/.test(t.trim())) return ['exclamou', 'gritou'][VERB_I++ % 2]; if (/…$/.test(t.trim())) return 'murmurou'; return ['disse', 'respondeu', 'falou', 'completou', 'disse'][VERB_I++ % 5]; }
+const listaPt = a => a.length <= 1 ? (a[0] || '') : a.slice(0, -1).join(', ') + ' e ' + a[a.length - 1];
+function enemiesProse(C) {
+  const cnt = {}; C.enemies.forEach(([id, n]) => { if (id === 'shadow') return; const nm = MON[id] ? MON[id].nome : id; cnt[nm] = (cnt[nm] || 0) + n; });
+  const parts = Object.entries(cnt).map(([nm, n]) => n > 1 ? `${n} × ${nm}` : nm); if (C.enemies.some(([id]) => id === 'shadow')) parts.push('as sombras do próprio grupo');
+  const boss = C.boss && MON[C.boss] ? MON[C.boss].nome : null; return { parts, boss };
+}
+function proseOf(cmds, ctx) {
+  const out = [];
+  for (const c of cmds || []) {
+    const [op, a, b] = c;
+    if (op === 'n') { const L = adaptLine(null, a); if (L && !/^✦/.test(L[1])) out.push(`<p>${esc(fmt(L[1]))}</p>`); else if (L) out.push(`<p class="bk-frag">${esc(L[1])}</p>`); }
+    else if (op === 's') { const L = adaptLine(a, b); if (!L) continue; const [k, t] = L; const tx = fmt(t); if (k === 'arquivista') out.push(`<p class="bk-arq">${esc(tx)}</p>`); else out.push(`<p>— ${esc(tx.replace(/^\((.*)\)$/, '$1'))} — ${verbo(tx)} <b>${esc(bookName(k))}</b>.</p>`); ctx.cast.add(k); }
+    else if (op === 'join') out.push(`<p class="bk-note">${esc(bookName(a))} juntou-se ao grupo.</p>`);
+    else if (op === 'fx') { if (a === 'bell') out.push('<p class="bk-note">O sino tocou.</p>'); else if (a === 'shake') out.push('<p class="bk-note">O chão tremeu.</p>'); else if (a === 'portal') out.push('<p class="bk-note">Um portal se abriu no ar, rodopiando em luz.</p>'); }
+    else if (op === 'show' && a === 'enemies') { const C = ctx.C; const { parts, boss } = enemiesProse(C); const g = typeof GOALS !== 'undefined' ? (typeof GOALS[ctx.i] === 'function' ? GOALS[ctx.i]() : GOALS[ctx.i]) : null;
+      out.push(`<p class="bk-battle">⚔ E então veio a batalha${parts.length ? ` — contra ${esc(listaPt(parts))}` : ''}${boss ? `, sob o comando de <b>${esc(boss)}</b>` : ''}.${g ? ` O que importava ali: ${esc(g.txt.charAt(0).toLowerCase() + g.txt.slice(1))}.` : ''}${ctx.lived ? ' O grupo saiu vitorioso.' : ''}</p>`); ctx.battle = true; }
+    else if (op === 'choice') {
+      const log = ctx.lived && ctx.log ? ctx.log[ctx.ci++] : null; const opt = log && b.find(o => o.t === log.t);
+      if (opt) { out.push(`<p class="bk-choice">⚖ ${esc(fmt(a))} ${log.w ? esc(String(log.w).replace(/^Teste de [^—]+— /, '')) : 'O grupo'} escolheu: <i>${esc(opt.t)}</i>${opt.stat ? (log.ok ? ' — e deu certo.' : ' — e não deu certo.') : '.'}</p>`); out.push(...proseOf(opt.stat && !log.ok ? opt.no : opt.ok, ctx)); }
+      else out.push(`<p class="bk-choice">⚖ ${esc(fmt(a))} Havia caminhos possíveis: ${esc(listaPt(b.map(o => '«' + o.t + '»')))}.</p>`);
+    }
+    else if (op === 'if') out.push(...proseOf(cond(a) ? b : (c[3] || []), ctx));
+    else if (op === 'eff') {
+      const k = String(a);
+      if (k === 'fenixGift') out.push('<p class="bk-note">Eldrin entregou uma Pena da Fênix a cada discípulo.</p>');
+      else if (k.startsWith('page:')) { const n = +k.slice(5); out.push(ctx.lived || ctx.spoil ? `<p class="bk-page">📜 Entre os restos, uma página do diário de Eldrin: “${esc(PAGES[n - 1])}”</p>` : ''); }
+      else if (k.startsWith('give:')) { const e = EQUIP[k.slice(5)]; if (e) out.push(`<p class="bk-note">O grupo recebeu: <b>${esc(e.nome)}</b>.</p>`); }
+      else if (k.startsWith('recruit:')) out.push(`<p class="bk-note">${esc(bookName(k.slice(8)))} passou a seguir o grupo.</p>`);
+      else if (k === 'removeEnemy') out.push('<p class="bk-note">Um dos inimigos saiu do caminho antes da luta.</p>');
+      else if (k === 'init') out.push('<p class="bk-note">O grupo tomou a iniciativa.</p>');
+      else if (k === 'bossWeak') out.push('<p class="bk-note">O inimigo começou a luta enfraquecido.</p>');
+      else if (k === 'chest' || k === 'potions') out.push('<p class="bk-note">Encontraram suprimentos pelo caminho.</p>');
+      else if (k === 'varekBetray') out.push('<p class="bk-note">Varek levou metade do ouro e uma Pena da Fênix, e passou para o outro lado.</p>');
+      else if (k === 'kaelRejoin') out.push('<p class="bk-note">Kael voltou ao grupo.</p>');
+      else if (k === 'back:borin') out.push('<p class="bk-note">Borin voltou ao grupo.</p>');
+      else if (k === 'ending' || k === 'ending2') { const E = G.endings || {}; const t = { saga_verdadeiro: 'Final Verdadeiro', saga_recomeco: 'Final do Recomeço', saga_guardiao: 'Final do Guardião', saga_amargo: 'Final Amargo', alem: 'Epílogo de Além do Tempo' }; const got = Object.keys(E).filter(x => t[x]).map(x => t[x]); if (ctx.lived && got.length) out.push(`<p class="bk-note">Desfecho registrado: <b>${esc(got.join(' • '))}</b>.</p>`); }
+    }
+    else if (op === 'credits') out.push('<p class="bk-end">✦ ✦ ✦</p>');
+  }
+  return out;
+}
+function bookChapter(i, spoil) {
+  const C = CHAPTERS[i], era = ERAS.find(e => e.id === C.era) || { nome: '', sub: '' }; const lived = (G.done || []).includes(i);
+  const head = `<div class="bk-head"><small>${C.side ? 'Missão secundária' : `Capítulo ${mainNum(i)}`}</small><h2>${esc(C.nome)}</h2><div class="bk-time">⌛ ${esc(era.nome)} — ${esc(era.sub)} • ${esc(C.sub)}</div></div>`;
+  if (!lived && !spoil) return head + `<p class="bk-locked">🔒 Estas páginas ainda estão em branco. A história só se escreve quando é vivida${isOpen(i) ? ' — e este capítulo já pode ser vivido.' : '.'}</p>`;
+  VERB_I = i; const ctx = { C, i, lived, spoil, cast: new Set(), log: (G.clog || {})[i], ci: 0 };
+  const intro = proseOf(C.intro, ctx), outro = proseOf(C.outro, ctx);
+  if (!ctx.battle) intro.push(`<p class="bk-battle">⚔ Houve luta — e ${lived ? 'o grupo sobreviveu a ela' : 'o grupo teria de sobreviver a ela'}.</p>`);
+  const cast = [...ctx.cast].filter(k => k !== 'arquivista').map(bookName); const party = lived ? '' : '';
+  return head + `<p class="bk-scene">${esc(CENA[C.theme] || '')}</p>${cast.length ? `<p class="bk-cast">Em cena: ${esc(listaPt([...new Set(cast)]))}.</p>` : ''}${party}` + intro.join('') + '<p class="bk-sep">❦</p>' + outro.join('');
+}
+function bookOrder(spoil) {
+  const done = (G.done || []).slice(); if (!spoil) return done.concat(MAIN.filter(i => !done.includes(i))).concat(CHAPTERS.map((c, i) => i).filter(i => CHAPTERS[i].side && !done.includes(i)));
+  const out = []; MAIN.forEach(i => { out.push(i); CHAPTERS.forEach((c, j) => { if (c.side && c.after === i) out.push(j); }); }); return out;
+}
+function bookTimeline() {
+  const eras = ERAS.slice().sort((a, b) => (ERA_ANO[a.id] ?? 0) - (ERA_ANO[b.id] ?? 0));
+  return `<div class="bk-head"><small>Apêndice</small><h2>Registro do Tempo</h2><div class="bk-time">As eras de Valdoria, da mais antiga à mais distante</div></div>
+    <p class="bk-arq">Os Cadernos não seguem a ordem do calendário: o grupo pulou de era em era. Aqui, Corina Valtes pôs tudo na ordem do tempo.</p>
+    <p><b>Há mais de mil anos</b> — Oito sábios forjam o Cristal de Cronos. ${(G.pages || []).length >= 6 || (G.flags || {}).oitava ? 'A oitava, Néfira, quer tecer o tempo sozinha e é presa no Tear do Vazio.' : 'Uma das cadeiras da Sala dos Sábios fica vazia. Ninguém lembra por quê.'}</p>` +
+    eras.map(e => { const chs = CHAPTERS.map((c, i) => i).filter(i => CHAPTERS[i].era === e.id); return `<p><b>${esc(e.sub)}</b> — <i>${esc(e.nome)}</i><br>${chs.map(i => `${(G.done || []).includes(i) ? '✓' : '·'} ${esc(CHAPTERS[i].nome)}`).join(' &nbsp; ')}</p>`; }).join('');
+}
+function bookCover(spoil) {
+  const lidos = (G.done || []).length; const hr = hero();
+  return `<div class="bk-cover"><small>Os Cadernos de Brisaclara</small><h1>O Livro das Eras</h1><p class="bk-time">transcritos por Corina Valtes, arquivista real — Ano 1300 do Sino</p></div>
+    <p class="bk-arq">Toda criança aprende a Crônica Real. Este livro conta a outra história: a de ${hr ? `<b>${esc(hr.name)}</b>` : 'quem estava lá'} e dos amigos que não desistiram uns dos outros.</p>
+    <p>Capítulos escritos até agora: <b>${lidos}</b> de ${CHAPTERS.length}.</p>`;
+}
+let BOOK = { p: 0, spoil: false };
+function bookScreen(back) {
+  if (!G.party || !G.party.length) { const s = screen('<h2>O Livro das Eras</h2><p>Carregue ou comece um jogo para abrir o livro.</p>', 'panel-sc'); s.appendChild(btn('← Voltar', back || titleScreen, 'ghost')); return; }
+  const order = bookOrder(BOOK.spoil); const pages = ['cover', 'toc', ...order, 'time']; BOOK.p = clamp(BOOK.p, 0, pages.length - 1); const pg = pages[BOOK.p];
+  let html = '';
+  if (pg === 'cover') html = bookCover();
+  else if (pg === 'time') html = bookTimeline();
+  else if (pg === 'toc') html = `<div class="bk-head"><h2>Sumário</h2></div><div class="bk-toc">${order.map((i, k) => `<a data-p="${k + 2}" class="${(G.done || []).includes(i) ? 'lived' : 'sealed'}">${CHAPTERS[i].side ? '★' : mainNum(i) + '.'} ${esc(CHAPTERS[i].nome)} <small>${esc((ERAS.find(e => e.id === CHAPTERS[i].era) || {}).sub || '')}</small></a>`).join('')}<a data-p="${pages.length - 1}">⌛ Registro do Tempo</a></div>`;
+  else html = bookChapter(pg, BOOK.spoil);
+  const wrap = h('div', 'book'); wrap.innerHTML = `<div class="bk-pagecount">página ${BOOK.p + 1} de ${pages.length}</div><div class="bk-text">${html}</div>`;
+  wrap.querySelectorAll('.bk-toc a[data-p]').forEach(a => { a.onclick = () => { BOOK.p = +a.dataset.p; bookScreen(back); }; });
+  const nav = h('div', 'row-btns');
+  nav.appendChild(btn('◀ Anterior', () => { BOOK.p--; bookScreen(back); }, BOOK.p ? '' : 'ghost'));
+  nav.appendChild(btn('☰ Sumário', () => { BOOK.p = 1; bookScreen(back); }, 'ghost'));
+  nav.appendChild(btn('Próxima ▶', () => { BOOK.p++; bookScreen(back); }, 'ok'));
+  wrap.appendChild(nav);
+  const opt = h('div', 'row-btns'); opt.appendChild(btn(BOOK.spoil ? '🔓 Lendo tudo (com spoilers)' : '🔒 Só o que foi vivido', () => { BOOK.spoil = !BOOK.spoil; BOOK.p = 1; bookScreen(back); }, 'ghost'));
+  opt.appendChild(btn('✕ Fechar o livro', back || (() => worldMap()), 'ghost')); wrap.appendChild(opt);
+  screen(wrap, 'panel-sc book-sc'); const sc = $('#screen'); if (sc) sc.scrollTop = 0;
+}
+// acesso: mapa, acampamento e tela de título
+const _worldMapBk = worldMap;
+worldMap = function (eraId) { _worldMapBk(eraId); if (isGuest()) return; const row = document.querySelector('#screen .row-btns:last-of-type') || document.querySelector('#screen .row-btns'); if (row && !row.querySelector('.bk-btn')) { const b = btn('📕 Livro', () => { BOOK.p = 0; bookScreen(() => worldMap(eraId)); }, 'bk-btn'); row.appendChild(b); } };
+const _campBk = camp;
+camp = function (tab = 'grupo', sel) { _campBk(tab, sel); const seg = document.querySelector('#screen .camp .seg'); if (seg && !seg.querySelector('.bk-btn')) seg.appendChild(btn('📕 Livro', () => { BOOK.p = 0; bookScreen(() => camp('grupo')); }, 'bk-btn')); };
+const _titleBk = titleScreen;
+titleScreen = function () { _titleBk(); const box = document.querySelector('#screen .menu'); if (!box) return; const b = btn('📕 O Livro das Eras', () => { if (!G.party || !G.party.length) { const s = ['1', '2', '3'].find(k => slotData(k)); if (s) { setSlot(s); loadGame(); } } BOOK.p = 0; bookScreen(titleScreen); }, 'ghost'); const ref = [...box.querySelectorAll('button')].find(x => /Como jogar/.test(x.textContent)); if (ref) box.insertBefore(b, ref); else box.appendChild(b); };
 
 </script>
 </body>

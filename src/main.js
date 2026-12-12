@@ -164,7 +164,7 @@ function howTo() {
   <li><b>Posição importa</b>: pelas costas +2, pelo flanco +1, de terreno mais alto +1/+2.</li>
   <li><b>Magias de área</b> atingem aliados também — veja o aviso antes de confirmar.</li>
   <li><b>Fúria</b>: quando um companheiro cai, os outros causam mais dano e andam mais até o fim da batalha (ou até ele ser levantado). <b>Confiança</b>: quem derruba um inimigo ganha +1 no acerto, no dano e na CA (até 3).</li>
-  <li><b>A morte é para sempre</b>: quem terminar a batalha caído, sem ser levantado com uma <b>Pena da Fênix</b> (nenhuma cura revive), deixa o grupo de vez — e a história muda sem ele. Se o <b>seu herói</b> cair, é <b>fim de jogo</b> e a aventura recomeça do zero.</li>
+  <li><b>Quem cai</b> só levanta com uma <b>Pena da Fênix</b> (nenhuma cura revive). No fim da batalha, os companheiros podem usar penas nos caídos. Sem penas para todos: no <b>Fácil</b> e no <b>Médio</b> a batalha recomeça; no <b>Difícil</b> o capítulo recomeça; no <b>Infernal</b> o jogo inteiro recomeça do zero.</li><li><b>Objetivos</b>: nem toda batalha é "derrote todos". Fique de olho no quadro de objetivo no alto da tela: proteger alguém, resistir, fugir, ativar runas ou derrotar só o chefe.</li><li><b>Sábios</b>: cada sábio despertado dá ao seu herói um poder de grupo que pode ser usado uma vez por batalha.</li><li>Nas conversas, <b>Esc / Voltar / botão B</b> pula a cena inteira.</li>
   <li><b>Técnica Dupla</b>: com um aliado adjacente, combinem o dano num golpe que nunca erra.</li>
   <li>Novas habilidades nos níveis 3, 6 e 9. Nível máximo: 12.</li>
   <li>A saga tem <b>21 capítulos em 7 eras</b>, mais <b>5 missões secundárias</b> (★) que abrem no mapa.</li>
@@ -231,7 +231,7 @@ function worldMap(eraId) {
   const info = h('div', 'cinfo-box');
   const showNode = i => { const C = CHAPTERS[i]; const done = G.done.includes(i); info.innerHTML = `<b>${C.side ? '★ ' : 'Capítulo ' + mainNum(i) + ': '}${C.nome}</b><small>${C.sub} • nível sugerido ${C.lv} (grupo: ${avgLevel()})</small>`;
     if (!done) info.appendChild(btn('Partir ▶', () => playChapter(i, false), 'ok')); else { info.appendChild(btn('Rever a história', () => playChapter(i, false), '')); info.appendChild(btn('Treinar (só batalha)', () => playChapter(i, true), 'ok')); } };
-  eraChs.forEach(i => { const C = CHAPTERS[i]; const open = isOpen(i); const n = h('div', 'node' + (C.side ? ' side' : '') + (G.done.includes(i) ? ' done' : '') + (open ? '' : ' locked') + (i === nx ? ' cur' : ''), G.done.includes(i) ? '✓' : C.side ? '★' : String(mainNum(i)));
+  eraChs.forEach(i => { const C = CHAPTERS[i]; const open = isOpen(i); const n = h('div', 'node' + (C.side ? ' side' : '') + (G.done.includes(i) ? ' done' : '') + (open ? '' : ' locked') + (i === nx ? ' cur' : ''), G.done.includes(i) ? '✓' : C.side ? '★' : String(mainNum(i))); n.dataset.ch = i;
     n.style.left = C.mapPos[0] + '%'; n.style.top = C.mapPos[1] + '%'; n.onclick = () => { if (!open) { sfx('cancel'); return; } sfx('select'); showNode(i); }; mp.appendChild(n); });
   wrap.appendChild(mp); wrap.appendChild(info);
   const pick = eraChs.find(i => i === nx) ?? eraChs.find(i => isOpen(i) && !G.done.includes(i)) ?? eraChs.find(i => isOpen(i));

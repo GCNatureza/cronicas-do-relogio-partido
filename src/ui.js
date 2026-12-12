@@ -109,7 +109,9 @@ function hud(on) { $('#top').classList.toggle('hidden', !on); if (!on) { $('#pan
 function toast(t) { const e = $('#toast'); e.textContent = t; e.className = 'win show'; clearTimeout(e._t); e._t = setTimeout(() => e.className = 'win', 2200); }
 
 // ---------- Salvar ----------
-const SAVE_KEY = 'cronicas_relogio_v1';
+let SAVE_SLOT = (() => { try { return localStorage.getItem('cronicas_slot') || '1'; } catch (e) { return '1'; } })();
+const slotKey = s => s === '1' ? 'cronicas_relogio_v1' : 'cronicas_relogio_v1_s' + s;
+let SAVE_KEY = slotKey(SAVE_SLOT);
 function saveGame() { G.ver = 2; try { localStorage.setItem(SAVE_KEY, JSON.stringify(G)); toast('Jogo salvo ✔'); } catch (e) { toast('Não foi possível salvar neste navegador'); } saveTableDB(); }
 function loadGame() { try { const s = localStorage.getItem(SAVE_KEY); if (!s) return false; Object.assign(G, JSON.parse(s)); migrateSave(); return true; } catch (e) { return false; } }
 function migrateSave() { G.diff = G.diff || 'dificil'; G.fallen = G.fallen || []; G.gear = G.gear || []; (G.party || []).forEach(m => { m.eq = m.eq || {}; m.pts = m.pts || 0; if (m.godly && !m.x4) { m.x4 = 1; if (Math.max(...Object.values(m.st)) > 90) for (const s in m.st) m.st[s] = Math.round(m.st[s] * .4); } }); if (G.ver === 2) return; const map = [0, 1, 3, 16, 19]; G.done = (G.done || []).map(i => map[i]).filter(i => i != null); G.items.elixir = G.items.elixir || 0; G.ver = 2; }

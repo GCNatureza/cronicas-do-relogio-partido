@@ -106,7 +106,7 @@ makeHeroUnit = function (m) {
 const _levelUpBase = levelUp;
 levelUp = function (m) {
   const keepSt = { ...m.st }; const notes = _levelUpBase(m); m.st = keepSt; // o aumento automático de atributo foi trocado por pontos à escolha
-  const pts = ((m.level === 4 || m.level === 8 || m.level === 12) ? 3 : 1) * (m.godly ? 4 : 1); m.pts = (m.pts || 0) + pts;
+  const pts = ((m.level % 4 === 0) ? 3 : 1) * (m.godly ? 4 : 1); m.pts = (m.pts || 0) + pts;
   const out = notes.filter(n => !/^[A-Z]{3} \+2$/.test(n)); out.push(`+${pts} ponto${pts > 1 ? 's' : ''} de atributo`);
   (TALENTS[m.cls] || []).forEach(([l, nome, b]) => { if (l === m.level) out.push(`Novo talento: ${nome} (${bonusText(b)})`); });
   return out;
